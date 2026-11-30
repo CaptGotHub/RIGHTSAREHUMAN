@@ -19,7 +19,7 @@ form.addEventListener("submit", async (event) => {
   errorEl.style.display = "none";
 
   const data = Object.fromEntries(new FormData(form).entries());
-  data.agree = document.getElementById("agree").checked;
+  data.agree = true; // Consent is given by sealing; see the notice above the button.
   data.human = document.getElementById("human").checked;
   data.confirmation_only = !document.getElementById("updates_opt_in").checked;
   data.updates_opt_in = document.getElementById("updates_opt_in").checked;
@@ -39,7 +39,6 @@ form.addEventListener("submit", async (event) => {
   if (data.publish_opinion && !data.opinion_text) return fail("Please write an explanation if you want your named opinion shared publicly.");
   if (!data.name || data.name.trim().length < 2) return fail("Please add your name. Proclamations need signatures.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || "")) return fail("Please enter a valid email address.");
-  if (!data.agree) return fail("Please authorize recording your chosen position.");
   if (data.opinion_text.length > 1000) return fail("Please keep your comments within 1,000 characters.");
   if (!data.human) return fail("Please confirm that you are not a robot.");
 

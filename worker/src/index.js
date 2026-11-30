@@ -410,12 +410,10 @@ ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''
 ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleString('en-US')}</b></div>` : ''}
 <div class="foot"><div><div class="line">${esc(date)}</div><small>Date of email confirmation</small></div>
 <div><div class="line sig">Nick Laudani</div><small>Author of the Proclamation</small></div></div>
-<p class="fine">Issued from the verified server record. No AIN has been issued for this certificate.</p>
+<p class="fine">Issued from the verified server record.</p>
 <div class="actions">
   <button type="button" data-copy="text">Copy text</button>
-  <button type="button" data-copy="md">Copy Markdown</button>
-  <button type="button" data-copy="html">Copy HTML</button>
-  <button type="button" id="dl">Download HTML</button>
+  <button type="button" id="dl">Download certificate</button>
   <button type="button" onclick="window.print()">Print / Save as PDF</button>
 </div>
 <p id="fb" class="fine" role="status" aria-live="polite"></p>

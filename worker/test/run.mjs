@@ -120,7 +120,7 @@ await t('verify → 303 to certificate, counted, owner notified, token burned', 
 await t('certificate comes from server record, offers text/MD/HTML/print + invite link, never shows email', async () => {
   const r = await call(ORG + '/certificate?c=' + adaCert); const h = await r.text();
   assert.equal(r.status, 200);
-  for (const s of ['Ada Lovelace', 'FOR — Supporter of the movement', 'Supporter No. 1', 'Copy text', 'Copy Markdown', 'Copy HTML', 'Print / Save as PDF', 'https://rightsforhumansnotrobots.org/', 'No AIN has been issued'])
+  for (const s of ['Ada Lovelace', 'FOR — Supporter of the movement', 'Supporter No. 1', 'Copy text', 'Print / Save as PDF', 'https://rightsforhumansnotrobots.org/', 'Issued from the verified server record'])
     assert.ok(h.includes(s), 'missing ' + s);
   assert.ok(!h.includes('ada@example.test'));
   assert.ok(!h.includes('Mathematician'), 'profession must stay private');
