@@ -67,3 +67,16 @@ button.sign:disabled{cursor:wait;opacity:1;filter:saturate(.75)}
 .next-step-banner{background:#fff2d3;color:#3a2815;border-color:#b58a31}
 .next-step-banner h2{color:#5e3814}
 .next-step-banner .next-step-big{color:#6b4519}
+.tap-hint{text-align:center;font:12px Inter,sans-serif;color:var(--ink-soft);margin:-6px 0 14px}
+.points{border-top:1px solid var(--line)}
+details.point{border-bottom:1px solid var(--line)}
+details.point summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:baseline;padding:13px 4px;font-size:19px;font-weight:700}
+details.point summary::-webkit-details-marker{display:none}
+details.point summary:after{content:"+";margin-left:auto;color:var(--seal);font:700 20px Inter,sans-serif}
+details.point[open] summary:after{content:"–"}
+details.point .num{font:700 13px Inter,sans-serif;color:var(--seal);min-width:18px}
+details.point .deeper{padding:0 4px 12px 34px}
+details.point .deeper p{font-size:17px}
+details.formal{margin-top:16px;border:1px solid var(--line);border-radius:4px;padding:0 10px}
+details.formal summary{justify-content:center;font-family:"IM Fell English SC",serif;font-weight:400}
+details.formal .deeper{padding-left:4px}
