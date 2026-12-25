@@ -217,8 +217,8 @@ async function sign(request, env, ctx, L) {
 
 function brand(L) {
   return L.rfh
-    ? { name: 'Copyrights for Humans', title: 'Copyrights for Humans', eyebrow: 'THE COPYRIGHTS FOR HUMANS INITIATIVE · A PUBLIC PROCLAMATION', host: 'rightsforhumansnotrobots.org' }
-    : { name: 'Copyrights for Humans', title: 'Copyrights for Humans', eyebrow: 'ONLYUNO · A PUBLIC PROCLAMATION', host: 'onlyuno.xyz/copyrightsforhumans' };
+    ? { name: 'Copyrights for Humans, Not Robots', title: 'Copyrights for Humans, Not Robots', eyebrow: 'COPYRIGHTS FOR HUMANS, NOT ROBOTS · A PUBLIC PROCLAMATION', host: 'rightsforhumansnotrobots.org' }
+    : { name: 'Copyrights for Humans, Not Robots', title: 'Copyrights for Humans, Not Robots', eyebrow: 'ONLYUNO · A PUBLIC PROCLAMATION', host: 'onlyuno.xyz/copyrightsforhumans' };
 }
 function positionLabel(stance) { return POSITIONS[stance] || STANCES[stance] || stance; }
 
@@ -235,7 +235,7 @@ async function sendVerify(env, { id, name, email, token, stance }, L) {
       to: email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
       subject: L.rfh ? `Confirm your response (${pos})` : 'One click to prove you\'re human',
-      text: `Hi ${first},\n\n${lead}\n\nConfirm here (this link works once and expires in ${TOKEN_TTL_HOURS} hours):\n${link}\n\nIf you didn't do this, ignore this email and nothing will be recorded.\n\n— The Copyrights for Humans Initiative\n${B.host}`,
+      text: `Hi ${first},\n\n${lead}\n\nConfirm here (this link works once and expires in ${TOKEN_TTL_HOURS} hours):\n${link}\n\nIf you didn't do this, ignore this email and nothing will be recorded.\n\n— Copyrights for Humans, Not Robots\n${B.host}`,
       html: emailHtml(B, first, lead, link, L.rfh ? 'Confirm my response' : 'I am a human. Count my signature.'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
@@ -255,7 +255,7 @@ async function sendCertificateLink(env, row, L) {
       to: row.email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
       subject: 'Your certificate link',
-      text: `Hi ${first},\n\n${lead}\n\n${link}\n\nInvite others: ${L.rfh ? RFH_HOME : SITE}\n\n— The Copyrights for Humans Initiative`,
+      text: `Hi ${first},\n\n${lead}\n\n${link}\n\nInvite others: ${L.rfh ? RFH_HOME : SITE}\n\n— Copyrights for Humans, Not Robots`,
       html: emailHtml(B, first, lead, link, 'Open my certificate'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
@@ -275,7 +275,7 @@ async function sendThankYou(env, row, L) {
       to: row.email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
       subject: 'Thank you. Your response is recorded.',
-      text: `Hi ${first},\n\n${lead}\n\nYour certificate (keep this link private):\n${link}\n\nInvite others: ${RFH_HOME}\n\n— The Copyrights for Humans Initiative`,
+      text: `Hi ${first},\n\n${lead}\n\nYour certificate (keep this link private):\n${link}\n\nInvite others: ${RFH_HOME}\n\n— Copyrights for Humans, Not Robots`,
       html: emailHtml(B, first, lead, link, 'Open my certificate & share my view'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
@@ -314,7 +314,7 @@ function emailHtml(B, first, lead, link, cta) {
 <a href="${link}" style="display:inline-block;background:#9b1c1c;color:#f9e7c8;text-decoration:none;font-size:18px;padding:14px 28px;border-radius:999px">${esc(cta)}</a>
 </td></tr>
 <tr><td style="font-size:14px;line-height:1.6;color:#5a4630">This link is personal. If you didn't request it, ignore this email and nothing will be recorded.</td></tr>
-<tr><td style="padding-top:26px;font-size:15px;font-style:italic">The Copyrights for Humans Initiative</td></tr>
+<tr><td style="padding-top:26px;font-size:15px;font-style:italic">Copyrights for Humans, Not Robots</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -432,14 +432,14 @@ function rfhCertificate(row, supporterNo, token, isNew, L) {
     `Respond to the Proclamation: ${RFH_HOME}`,
   ].join('\n');
   const htmlSnippet = `<article style="font-family:Georgia,serif;border:4px double #b99b6f;background:#f4ead5;color:#2b1d0e;padding:24px;max-width:560px;text-align:center">`
-    + `<p style="letter-spacing:.15em;font-size:12px">COPYRIGHTS FOR HUMANS</p><h2 style="font-weight:normal">${title}</h2>`
+    + `<p style="letter-spacing:.15em;font-size:12px">COPYRIGHTS FOR HUMANS, NOT ROBOTS</p><h2 style="font-weight:normal">${title}</h2>`
     + `<p style="font-size:26px;font-style:italic">${esc(row.name)}</p><p><strong>${esc(posLine)}</strong>${numLine ? '<br>' + esc(numLine) : ''}</p>`
     + `<p>Confirmed by email ${esc(date)}</p><p><a href="${RFH_HOME}">${RFH_HOME}</a></p></article>`;
   const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME, c: token, opUrl: `${L.base}/api/opinion` }).replace(/</g, '\\u003c');
 
   return `
 ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''}
-<p class="eyebrow">The Copyrights for Humans Initiative</p>
+<p class="eyebrow">Copyrights for Humans, Not Robots</p>
 <h1>${title}</h1>
 <p class="sub">${esc(procl)}</p>
 <div class="rule">❦</div>
@@ -449,7 +449,7 @@ ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''
 <p class="stance">${esc(posLine)}</p>
 ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleString('en-US')}</b></div>` : ''}
 <div class="foot"><div><div class="line">${esc(date)}</div><small>Date of email confirmation</small></div>
-<div><div class="line sig">Copyrights for Humans Initiative</div><small>Author of the Proclamation</small></div></div>
+<div><div class="line sig">Copyrights for Humans, Not Robots</div><small>Author of the Proclamation</small></div></div>
 <p class="fine">Issued from the verified server record.</p>
 <div class="actions">
   <button type="button" data-copy="text">Copy text</button>
@@ -480,7 +480,7 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',(
 document.getElementById('dl').addEventListener('click',()=>{const doc='<!doctype html><meta charset="utf-8"><title>Proclamation Participation Certificate</title>'+D.html;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='proclamation-certificate.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 document.getElementById('copyInvite').addEventListener('click',()=>copy(D.invite,'Invitation link copied.'));
 document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Saved. Your view will appear on the public page.':'Saved privately.'):(j.error||'Could not save. Please try again.');}catch{f.textContent='Could not save. Please try again.';}});
-document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
+document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
 </script>`;
@@ -501,7 +501,7 @@ function legacyCertificate(row, n, token, L) {
 <p class="body">and is hereby recognized as</p>
 <div class="seal"><span>Human</span><b>No. ${n.toLocaleString('en-US')}</b></div>
 <div class="foot"><div><div class="line">${date}</div><small>Date of confirmation</small></div>
-<div><div class="line sig">Copyrights for Humans Initiative</div><small>Author of the Proclamation</small></div></div>
+<div><div class="line sig">Copyrights for Humans, Not Robots</div><small>Author of the Proclamation</small></div></div>
 <p class="fine">Proclamation first signed November 8, 2026. Verified by the ancient method of clicking a link in an email. Witnessed by an AI, who remains unable to sign.</p>
 <div class="actions">
   <button onclick="window.print()">Print certificate</button>
@@ -512,12 +512,12 @@ ${row.confirmation_only ? '' : `<p class="fine"><a href="${L.base}/unsubscribe?t
 }
 
 function simpleMsg(L, title, body) {
-  const eyebrow = L.rfh ? 'The Copyrights for Humans Initiative' : 'OnlyUno · Copyrights for Humans';
+  const eyebrow = L.rfh ? 'Copyrights for Humans, Not Robots' : 'OnlyUno · Copyrights for Humans';
   return `<p class="eyebrow">${eyebrow}</p><h1>${esc(title)}</h1><div class="rule">❦</div><p class="body">${esc(body)}</p><div class="actions"><a href="${L.home}">Back to the Proclamation</a></div>`;
 }
 
 function htmlPage(L, inner, status = 200) {
-  const title = L.rfh ? 'Proclamation Certificate · Copyrights for Humans' : 'Certificate of Humanity · OnlyUno';
+  const title = L.rfh ? 'Proclamation Certificate · Copyrights for Humans, Not Robots' : 'Certificate of Humanity · OnlyUno';
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${title}</title>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Inter:wght@400;600&display=swap" rel="stylesheet">

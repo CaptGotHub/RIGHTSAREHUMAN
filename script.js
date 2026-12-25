@@ -1,5 +1,5 @@
 /*
- * Copyrights for Humans
+ * Copyrights for Humans, Not Robots
  * Submissions go same-origin to the signing Worker (routed on this domain to
  * the copyrights-for-humans Worker that also serves onlyuno.xyz). Nothing is
  * counted until the person opens the emailed confirmation link. Never present

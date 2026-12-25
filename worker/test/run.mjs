@@ -114,14 +114,14 @@ await t('verify → 303 to certificate, counted, owner notified, token burned', 
   const rw = row('ada@example.test'); assert.equal(rw.verified, 1); assert.equal(rw.verify_token, null);
   assert.equal(sent.length, before + 2); assert.equal(sent.at(-2).to, 'owner@example.test');
   const ty = sent.at(-1); assert.equal(ty.to, 'ada@example.test'); assert.ok(ty.subject.startsWith('Thank you'));
-  assert.ok(ty.text.includes('/certificate?c=') && ty.text.includes('#voice') && ty.text.includes('Copyrights for Humans Initiative') && !ty.text.includes('Nick Laudani'));
+  assert.ok(ty.text.includes('/certificate?c=') && ty.text.includes('#voice') && ty.text.includes('Copyrights for Humans, Not Robots') && !ty.text.includes('Nick Laudani'));
   assert.equal((await (await call(ORG + '/api/count')).json()).movement, 1);
   assert.equal((await call(ORG + '/verify?t=' + tok)).status, 400, 'reused token must fail');
 });
 
 await t('certificate offers optional share-your-view; saves privately or publicly by certificate token', async () => {
   const h = await (await call(ORG + '/certificate?c=' + adaCert)).text();
-  assert.ok(h.includes('Share your view') && h.includes('id="pub"') && h.includes('Copyrights for Humans Initiative') && !h.includes('Nick Laudani'));
+  assert.ok(h.includes('Share your view') && h.includes('id="pub"') && h.includes('Copyrights for Humans, Not Robots') && !h.includes('Nick Laudani'));
   const post = (b, origin = ORG) => call(ORG + '/api/opinion', { method: 'POST', body: b, origin });
   assert.equal((await post({ c: adaCert, opinion_text: 'x' }, 'https://evil.example')).status, 403, 'foreign origin refused');
   assert.equal((await post({ c: 'bad', opinion_text: 'x' })).status, 400);
