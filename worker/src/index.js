@@ -217,7 +217,7 @@ async function sign(request, env, ctx, L) {
 
 function brand(L) {
   return L.rfh
-    ? { name: 'Rights for Humans, Not Robots', title: 'Rights for Humans, Not Robots', eyebrow: 'RIGHTS FOR HUMANS, NOT ROBOTS · A PUBLIC PROCLAMATION', host: 'rightsforhumansnotrobots.org' }
+    ? { name: 'Copyrights for Humans', title: 'Copyrights for Humans', eyebrow: 'THE COPYRIGHTS FOR HUMANS INITIATIVE · A PUBLIC PROCLAMATION', host: 'rightsforhumansnotrobots.org' }
     : { name: 'Copyrights for Humans', title: 'Copyrights for Humans', eyebrow: 'ONLYUNO · A PUBLIC PROCLAMATION', host: 'onlyuno.xyz/copyrightsforhumans' };
 }
 function positionLabel(stance) { return POSITIONS[stance] || STANCES[stance] || stance; }
@@ -432,14 +432,14 @@ function rfhCertificate(row, supporterNo, token, isNew, L) {
     `Respond to the Proclamation: ${RFH_HOME}`,
   ].join('\n');
   const htmlSnippet = `<article style="font-family:Georgia,serif;border:4px double #b99b6f;background:#f4ead5;color:#2b1d0e;padding:24px;max-width:560px;text-align:center">`
-    + `<p style="letter-spacing:.15em;font-size:12px">RIGHTS FOR HUMANS, NOT ROBOTS</p><h2 style="font-weight:normal">${title}</h2>`
+    + `<p style="letter-spacing:.15em;font-size:12px">COPYRIGHTS FOR HUMANS</p><h2 style="font-weight:normal">${title}</h2>`
     + `<p style="font-size:26px;font-style:italic">${esc(row.name)}</p><p><strong>${esc(posLine)}</strong>${numLine ? '<br>' + esc(numLine) : ''}</p>`
     + `<p>Confirmed by email ${esc(date)}</p><p><a href="${RFH_HOME}">${RFH_HOME}</a></p></article>`;
   const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME, c: token, opUrl: `${L.base}/api/opinion` }).replace(/</g, '\\u003c');
 
   return `
 ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''}
-<p class="eyebrow">Rights for Humans, Not Robots</p>
+<p class="eyebrow">The Copyrights for Humans Initiative</p>
 <h1>${title}</h1>
 <p class="sub">${esc(procl)}</p>
 <div class="rule">❦</div>
@@ -480,7 +480,7 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',(
 document.getElementById('dl').addEventListener('click',()=>{const doc='<!doctype html><meta charset="utf-8"><title>Proclamation Participation Certificate</title>'+D.html;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='proclamation-certificate.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 document.getElementById('copyInvite').addEventListener('click',()=>copy(D.invite,'Invitation link copied.'));
 document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Saved. Your view will appear on the public page.':'Saved privately.'):(j.error||'Could not save. Please try again.');}catch{f.textContent='Could not save. Please try again.';}});
-document.getElementById('share').addEventListener('click',async()=>{const d={title:'Rights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
+document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
 </script>`;
@@ -512,12 +512,12 @@ ${row.confirmation_only ? '' : `<p class="fine"><a href="${L.base}/unsubscribe?t
 }
 
 function simpleMsg(L, title, body) {
-  const eyebrow = L.rfh ? 'Rights for Humans, Not Robots' : 'OnlyUno · Copyrights for Humans';
+  const eyebrow = L.rfh ? 'The Copyrights for Humans Initiative' : 'OnlyUno · Copyrights for Humans';
   return `<p class="eyebrow">${eyebrow}</p><h1>${esc(title)}</h1><div class="rule">❦</div><p class="body">${esc(body)}</p><div class="actions"><a href="${L.home}">Back to the Proclamation</a></div>`;
 }
 
 function htmlPage(L, inner, status = 200) {
-  const title = L.rfh ? 'Proclamation Certificate · Rights for Humans, Not Robots' : 'Certificate of Humanity · OnlyUno';
+  const title = L.rfh ? 'Proclamation Certificate · Copyrights for Humans' : 'Certificate of Humanity · OnlyUno';
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${title}</title>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Inter:wght@400;600&display=swap" rel="stylesheet">
