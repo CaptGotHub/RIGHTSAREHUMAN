@@ -92,3 +92,27 @@ html{scroll-behavior:smooth}
 .voices .voice footer{font:12px Inter,sans-serif;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase}
 
 .points.nested{border-top:none}.points.nested details.point summary{font-size:17px}.points.nested .num{min-width:28px}
+
+/* Copyright Wire, support and allies */
+.ticker{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0;margin:14px 0 6px;font:13px Inter,sans-serif;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.ticker-track{display:inline-block;animation:tick 90s linear infinite}
+.ticker:hover .ticker-track,.ticker:focus-within .ticker-track{animation-play-state:paused}
+.ticker-item{margin-right:34px}.ticker-item b{color:var(--seal);font-weight:600;margin-right:4px}.ticker-item a{color:var(--ink);text-decoration:none}.ticker-item a:hover{text-decoration:underline}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker{white-space:normal}.ticker-track{animation:none}.ticker-item[aria-hidden]{display:none}}
+.headlines{list-style:none;padding:0;margin:12px 0}.headlines li{padding:10px 2px;border-bottom:1px dashed var(--line)}
+.headlines li a{color:var(--ink);font-size:18px;text-decoration:none}.headlines li a:hover{color:var(--seal);text-decoration:underline}
+.headlines .meta{display:block;font:12px Inter,sans-serif;letter-spacing:.04em;color:var(--ink-soft);margin-top:3px}
+.headlines.short li a{font-size:17px}.wire .more{text-align:right;font:13px Inter,sans-serif}.wire .more a{color:var(--seal)}
+.news-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px}
+.news-tabs button{font:13px Inter,sans-serif;padding:7px 14px;border-radius:999px;border:1px solid var(--ink-soft);background:transparent;color:var(--ink);cursor:pointer}
+.news-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--parchment)}
+.news-note{font:12px/1.5 Inter,sans-serif;color:var(--ink-soft)}
+.support{text-align:center}.support p{font-size:18px}.support .fine{font:12px Inter,sans-serif;color:var(--ink-soft)}
+.fork-btn.alt{background:transparent;color:var(--seal);border:2px solid var(--seal);box-shadow:none}
+.ally-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.ally{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.3);color:var(--ink);text-decoration:none}
+.ally:hover{border-color:var(--seal)}.ally strong{font-size:19px}.ally span{font-size:15px;color:var(--ink-soft)}
+.ally .tag{font:10.5px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--seal)}
+.allies .fine{font:12px/1.5 Inter,sans-serif;color:var(--ink-soft)}
+.scroll>footer{color:var(--ink-soft)}.scroll>footer a{color:var(--ink-soft)}
