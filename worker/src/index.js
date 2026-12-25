@@ -41,6 +41,7 @@ const TOKEN_RE = /^[a-f0-9]{48}$/;
 // ------------------------------------------------------------------ routing
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(sendReminders(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let path = url.pathname.replace(/\/+$/, '');
@@ -228,15 +229,15 @@ async function sendVerify(env, { id, name, email, token, stance }, L) {
   const B = brand(L);
   const pos = positionLabel(stance);
   const lead = L.rfh
-    ? `Please confirm your response to the Proclamation for the Protection of Human Personhood. You chose: ${pos}.${stance === 'for' ? ' Once confirmed, you join the movement.' : ' Once confirmed, your position is recorded; Against responses are not counted as supporters.'}`
+    ? `You're almost done. Click the button below to confirm your response (${pos}). It counts once you do.${stance === 'for' ? '' : ' Against responses are recorded, not counted as supporters.'}`
     : 'Thanks for signing the Copyrights for Humans Proclamation. Click the link to confirm you\'re a real person. Your signature only counts once you do.';
   try {
     await env.EMAIL.send({
       to: email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
-      subject: L.rfh ? `Confirm your response (${pos})` : 'One click to prove you\'re human',
+      subject: L.rfh ? 'One click to count your signature' : 'One click to prove you\'re human',
       text: `Hi ${first},\n\n${lead}\n\nConfirm here (this link works once and expires in ${TOKEN_TTL_HOURS} hours):\n${link}\n\nIf you didn't do this, ignore this email and nothing will be recorded.\n\n— Copyrights for Humans, Not Robots\n${B.host}`,
-      html: emailHtml(B, first, lead, link, L.rfh ? 'Confirm my response' : 'I am a human. Count my signature.'),
+      html: emailHtml(B, first, lead, link, L.rfh ? 'Confirm my signature' : 'I am a human. Count my signature.'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
     await env.DB.prepare("UPDATE signatures SET email_sent_at = datetime('now') WHERE id = ?").bind(id).run();
@@ -263,6 +264,42 @@ async function sendCertificateLink(env, row, L) {
   } catch (e) {
     console.error('certificate email failed', e && e.message);
   }
+}
+
+// One reminder, about a day after signing, for responses still waiting on the confirmation click.
+async function sendReminders(env) {
+  if (!env.EMAIL) return 0;
+  const L = { rfh: true, base: '', site: RFH_SITE, home: RFH_HOME };
+  const B = brand(L);
+  const { results } = await env.DB.prepare(
+    `SELECT id, name, email, stance, verify_token FROM signatures
+     WHERE verified = 0 AND verify_token IS NOT NULL AND reminder_sent_at IS NULL AND source = 'rfh'
+       AND COALESCE(token_issued_at, email_sent_at, created_at) <= datetime('now', '-24 hours')
+       AND COALESCE(token_issued_at, email_sent_at, created_at) > datetime('now', ?)
+     ORDER BY id LIMIT 50`).bind(`-${TOKEN_TTL_HOURS - 6} hours`).all();
+  let n = 0;
+  for (const row of results) {
+    // Claim first so a row is never reminded twice, even if two runs overlap.
+    const claim = await env.DB.prepare("UPDATE signatures SET reminder_sent_at = datetime('now') WHERE id = ? AND reminder_sent_at IS NULL").bind(row.id).run();
+    if (!claim.meta.changes) continue;
+    const link = `${L.site}/verify?t=${row.verify_token}`;
+    const first = row.name.split(/\s+/)[0];
+    const lead = `Your signature isn't counted yet. You started signing the Proclamation but haven't clicked your confirmation link. One click finishes it.`;
+    try {
+      await env.EMAIL.send({
+        to: row.email,
+        from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
+        subject: 'Reminder: one click to count your signature',
+        text: `Hi ${first},\n\n${lead}\n\n${link}\n\nIf you didn't sign, ignore this email and nothing will be recorded. This is the only reminder we'll send.\n\n— ${B.name}\n${B.host}`,
+        html: emailHtml(B, first, lead, link, 'Confirm my signature'),
+        ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
+      });
+      n++;
+    } catch (e) {
+      console.error('reminder failed', e && e.message);
+    }
+  }
+  return n;
 }
 
 async function sendThankYou(env, row, L) {

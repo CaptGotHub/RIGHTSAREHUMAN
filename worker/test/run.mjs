@@ -37,6 +37,7 @@ sql.prepare("INSERT INTO signatures (name,email,stance,verified,verify_token,ver
 sql.prepare("INSERT INTO signatures (name,email,stance,verify_token) VALUES ('Legacy Pending','legacy2@example.test','people-first',?)").run('b'.repeat(48));
 sql.exec(readFileSync(join(root, 'migrations/0002_backup.sql'), 'utf8'));
 sql.exec(readFileSync(join(root, 'migrations/0002_rfh_positions.sql'), 'utf8'));
+sql.exec(readFileSync(join(root, 'migrations/0003_reminders.sql'), 'utf8'));
 assert.equal(sql.prepare('SELECT COUNT(*) n FROM signatures').get().n, 2);
 assert.equal(sql.prepare('SELECT COUNT(*) n FROM signatures_backup_0002').get().n, 2);
 assert.equal(sql.prepare("SELECT source FROM signatures WHERE id=1").get().source, 'onlyuno');
@@ -101,7 +102,7 @@ await t('For: submit → pending, not counted, email sent from proclamation@only
   assert.equal(rw.verified, 0); assert.equal(rw.source, 'rfh'); assert.equal(rw.confirmation_only, 1); assert.equal(rw.profession, 'Mathematician');
   const m = sent.at(-1);
   assert.equal(m.to, 'ada@example.test'); assert.equal(m.from.email, 'proclamation@onlyuno.xyz'); assert.equal(m.bcc, undefined);
-  assert.match(m.text, /https:\/\/rightsforhumansnotrobots\.org\/verify\?t=[a-f0-9]{48}/); assert.match(m.subject, /For/);
+  assert.match(m.text, /https:\/\/rightsforhumansnotrobots\.org\/verify\?t=[a-f0-9]{48}/); assert.equal(m.subject, 'One click to count your signature'); assert.match(m.text, /\(For\)/);
   const c = await (await call(ORG + '/api/count')).json();
   assert.deepEqual(c, { movement: 0, for: 0, against: 0, total_responses: 0 });
 });
@@ -211,6 +212,23 @@ await t('legacy onlyuno flow intact; legacy verified link works once then moves 
 await t('unsubscribe with certificate token', async () => {
   const bobCert = row('bob@example.test').cert_token;
   await call(ORG + '/unsubscribe?t=' + bobCert); assert.equal(row('bob@example.test').confirmation_only, 1);
+});
+
+await t('one reminder ~a day later for unconfirmed responses, never twice, never for confirmed', async () => {
+  await call(ORG + '/api/sign', { method: 'POST', body: form({ name: 'Rita Reminder', email: 'rita@example.test' }), origin: ORG });
+  const tokRita = row('rita@example.test').verify_token; assert.ok(tokRita);
+  sql.prepare("UPDATE signatures SET token_issued_at = datetime('now','-30 hours'), email_sent_at = datetime('now','-30 hours') WHERE email = 'rita@example.test'").run();
+  await call(ORG + '/api/sign', { method: 'POST', body: form({ name: 'Fresh Signer', email: 'fresh@example.test' }), origin: ORG });
+  const before = sent.length;
+  const waits = []; await worker.scheduled({}, env, { waitUntil: p => waits.push(p) }); await Promise.all(waits);
+  const reminders = sent.slice(before);
+  assert.equal(reminders.length, 1, 'only the day-old pending response is reminded');
+  assert.equal(reminders[0].to, 'rita@example.test'); assert.ok(reminders[0].subject.startsWith('Reminder'));
+  assert.ok(reminders[0].text.includes('/verify?t=' + tokRita));
+  assert.ok(row('rita@example.test').reminder_sent_at);
+  const w2 = []; await worker.scheduled({}, env, { waitUntil: p => w2.push(p) }); await Promise.all(w2);
+  assert.equal(sent.length, before + 1, 'never reminded twice');
+  assert.equal((await call(ORG + '/verify?t=' + tokRita)).status, 303, 'reminder link still confirms');
 });
 
 await t('per-IP rate limit', async () => {

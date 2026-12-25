@@ -37,3 +37,7 @@ enabled = true
 #   ADMIN_KEY          required for /admin/* and IP hashing salt
 #   TURNSTILE_SECRET   optional; enables server-side Turnstile check
 # Optional var: TURNSTILE_SITEKEY (legacy onlyuno page widget)
+
+# Hourly: one reminder for responses still unconfirmed after about a day.
+[triggers]
+crons = ["17 * * * *"]
