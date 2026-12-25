@@ -116,3 +116,5 @@ html{scroll-behavior:smooth}
 .ally .tag{font:10.5px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--seal)}
 .allies .fine{font:12px/1.5 Inter,sans-serif;color:var(--ink-soft)}
 .scroll>footer{color:var(--ink-soft)}.scroll>footer a{color:var(--ink-soft)}
+
+.ts-box{display:flex;justify-content:center;margin:6px 0}

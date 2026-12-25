@@ -13,6 +13,19 @@ const form = document.getElementById("proclamation");
 const errorEl = document.getElementById("error");
 const signButton = document.getElementById("signBtn");
 
+// Cloudflare Turnstile: an invisible human check that only asks for a click when needed.
+const TS_SITEKEY = "0x4AAAAAAHA5ZtYECC-nzo5e";
+let tsWidget = null;
+window.onTsLoad = () => {
+  try { tsWidget = turnstile.render("#ts", { sitekey: TS_SITEKEY, theme: "light", appearance: "interaction-only", action: "sign" }); } catch {}
+};
+(() => {
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTsLoad&render=explicit";
+  s.async = true; s.defer = true;
+  document.head.append(s);
+})();
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   errorEl.textContent = "";
@@ -39,6 +52,8 @@ form.addEventListener("submit", async (event) => {
   if (!data.human) return fail("Please confirm that you are not a robot.");
 
   if (!FORM_ENDPOINT) return fail("Signing is not available right now. Nothing was recorded.");
+  data.ts_token = (window.turnstile && tsWidget !== null) ? (turnstile.getResponse(tsWidget) || "") : "";
+  if (window.turnstile && tsWidget !== null && !data.ts_token) return fail("One moment: finishing the quick human check. Please press Seal It again in a few seconds.");
 
   signButton.disabled = true;
   signButton.setAttribute("aria-busy", "true");
@@ -61,7 +76,8 @@ form.addEventListener("submit", async (event) => {
     fail(error && error.message && !/fetch|network/i.test(error.message) ? error.message : "We couldn't reach the signing service. Nothing was recorded. Please try again later.");
     signButton.disabled = false;
     signButton.removeAttribute("aria-busy");
-    signButton.innerHTML = "Record My<br>Position<span>✦ SEAL IT ✦</span>";
+    signButton.innerHTML = "Seal It<span>✦ COPYRIGHTS FOR HUMANS ✦</span>";
+    if (window.turnstile && tsWidget !== null) { try { turnstile.reset(tsWidget); } catch {} }
   }
 });
 
