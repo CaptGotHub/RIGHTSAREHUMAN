@@ -59,6 +59,7 @@ export default {
       if (!RFH && path === '/' && request.method === 'GET') return page(env);
       if (path === '/api/count' && request.method === 'GET') return await count(env, L);
       if (path === '/api/comments' && request.method === 'GET') return await comments(env, L);
+      if (path === '/api/opinion' && request.method === 'POST') return await saveOpinion(request, env, L);
       if (path === '/api/sign') {
         if (request.method === 'POST') return await sign(request, env, ctx, L);
         return json({ ok: false, error: 'Method not allowed' }, 405, { allow: 'POST' });
@@ -234,7 +235,7 @@ async function sendVerify(env, { id, name, email, token, stance }, L) {
       to: email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
       subject: L.rfh ? `Confirm your response (${pos})` : 'One click to prove you\'re human',
-      text: `Hi ${first},\n\n${lead}\n\nConfirm here (this link works once and expires in ${TOKEN_TTL_HOURS} hours):\n${link}\n\nIf you didn't do this, ignore this email and nothing will be recorded.\n\n— Nick Laudani\n${B.host}`,
+      text: `Hi ${first},\n\n${lead}\n\nConfirm here (this link works once and expires in ${TOKEN_TTL_HOURS} hours):\n${link}\n\nIf you didn't do this, ignore this email and nothing will be recorded.\n\n— The Copyrights for Humans Initiative\n${B.host}`,
       html: emailHtml(B, first, lead, link, L.rfh ? 'Confirm my response' : 'I am a human. Count my signature.'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
@@ -254,7 +255,7 @@ async function sendCertificateLink(env, row, L) {
       to: row.email,
       from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
       subject: 'Your certificate link',
-      text: `Hi ${first},\n\n${lead}\n\n${link}\n\nInvite others: ${L.rfh ? RFH_HOME : SITE}\n\n— Nick Laudani`,
+      text: `Hi ${first},\n\n${lead}\n\n${link}\n\nInvite others: ${L.rfh ? RFH_HOME : SITE}\n\n— The Copyrights for Humans Initiative`,
       html: emailHtml(B, first, lead, link, 'Open my certificate'),
       ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
     });
@@ -262,6 +263,44 @@ async function sendCertificateLink(env, row, L) {
   } catch (e) {
     console.error('certificate email failed', e && e.message);
   }
+}
+
+async function sendThankYou(env, row, L) {
+  const link = `${RFH_SITE}/certificate?c=${row.cert_token}#voice`;
+  const first = row.name.split(/\s+/)[0];
+  const B = brand({ ...L, rfh: true });
+  const lead = 'Thank you for adding your voice. Your response is recorded and your certificate is ready. Want others to hear why you stand where you do? Open your certificate to add a comment and choose whether to share it publicly. Then invite a friend to respond.';
+  try {
+    await env.EMAIL.send({
+      to: row.email,
+      from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
+      subject: 'Thank you. Your response is recorded.',
+      text: `Hi ${first},\n\n${lead}\n\nYour certificate (keep this link private):\n${link}\n\nInvite others: ${RFH_HOME}\n\n— The Copyrights for Humans Initiative`,
+      html: emailHtml(B, first, lead, link, 'Open my certificate & share my view'),
+      ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
+    });
+  } catch (e) {
+    console.error('thank-you email failed', e && e.message);
+  }
+}
+
+async function saveOpinion(request, env, L) {
+  if (!L.rfh) return new Response('Not found', { status: 404 });
+  const origin = request.headers.get('origin');
+  if (!origin || !L.origin.test(origin)) return json({ ok: false, error: 'Forbidden' }, 403);
+  let b;
+  try { b = await request.json(); } catch { return json({ ok: false, error: 'Bad request' }, 400); }
+  const c = String(b.c || '');
+  if (!TOKEN_RE.test(c)) return json({ ok: false, error: 'This certificate link isn\'t recognized.' }, 400);
+  if (String(b.opinion_text || '').length > 1000) return json({ ok: false, error: 'Please keep your comment within 1,000 characters.' }, 400);
+  const opinion = cleanMultiline(b.opinion_text, 1000);
+  const publish = b.publish === true;
+  if (publish && !opinion) return json({ ok: false, error: 'Please write your comment before choosing to share it publicly.' }, 400);
+  if (/https?:\/\/|www\.|<|>/i.test(opinion)) return json({ ok: false, error: 'Please use plain text (no links).' }, 400);
+  const r = await env.DB.prepare('UPDATE signatures SET opinion_text = ?, publish_opinion = ? WHERE cert_token = ? AND verified = 1')
+    .bind(opinion || null, publish ? 1 : 0, c).run();
+  if (!r.meta.changes) return json({ ok: false, error: 'This certificate link isn\'t recognized.' }, 404);
+  return json({ ok: true, published: publish });
 }
 
 function emailHtml(B, first, lead, link, cta) {
@@ -275,7 +314,7 @@ function emailHtml(B, first, lead, link, cta) {
 <a href="${link}" style="display:inline-block;background:#9b1c1c;color:#f9e7c8;text-decoration:none;font-size:18px;padding:14px 28px;border-radius:999px">${esc(cta)}</a>
 </td></tr>
 <tr><td style="font-size:14px;line-height:1.6;color:#5a4630">This link is personal. If you didn't request it, ignore this email and nothing will be recorded.</td></tr>
-<tr><td style="padding-top:26px;font-size:15px;font-style:italic">Nick Laudani</td></tr>
+<tr><td style="padding-top:26px;font-size:15px;font-style:italic">The Copyrights for Humans Initiative</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -328,6 +367,7 @@ async function verify(url, env, L) {
     if (!r.meta.changes) return bad();
     const fresh = await env.DB.prepare('SELECT * FROM signatures WHERE id = ?').bind(row.id).first();
     await notifyOwner(env, fresh);
+    if (fresh.source === 'rfh') await sendThankYou(env, fresh, L);
   } else {
     // Legacy: rows verified before single-use tokens existed. Burn the old token once and move to a certificate link.
     await env.DB.prepare('UPDATE signatures SET verify_token = NULL, cert_token = COALESCE(cert_token, ?) WHERE id = ?').bind(certToken, row.id).run();
@@ -395,7 +435,7 @@ function rfhCertificate(row, supporterNo, token, isNew, L) {
     + `<p style="letter-spacing:.15em;font-size:12px">RIGHTS FOR HUMANS, NOT ROBOTS</p><h2 style="font-weight:normal">${title}</h2>`
     + `<p style="font-size:26px;font-style:italic">${esc(row.name)}</p><p><strong>${esc(posLine)}</strong>${numLine ? '<br>' + esc(numLine) : ''}</p>`
     + `<p>Confirmed by email ${esc(date)}</p><p><a href="${RFH_HOME}">${RFH_HOME}</a></p></article>`;
-  const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME, c: token, opUrl: `${L.base}/api/opinion` }).replace(/</g, '\\u003c');
 
   return `
 ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''}
@@ -409,7 +449,7 @@ ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''
 <p class="stance">${esc(posLine)}</p>
 ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleString('en-US')}</b></div>` : ''}
 <div class="foot"><div><div class="line">${esc(date)}</div><small>Date of email confirmation</small></div>
-<div><div class="line sig">Nick Laudani</div><small>Author of the Proclamation</small></div></div>
+<div><div class="line sig">Copyrights for Humans Initiative</div><small>Author of the Proclamation</small></div></div>
 <p class="fine">Issued from the verified server record.</p>
 <div class="actions">
   <button type="button" data-copy="text">Copy text</button>
@@ -417,6 +457,14 @@ ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleStri
   <button type="button" onclick="window.print()">Print / Save as PDF</button>
 </div>
 <p id="fb" class="fine" role="status" aria-live="polite"></p>
+<div class="invite" id="voice">
+  <h2>Share your view <span class="opt">(optional)</span></h2>
+  <p class="body">Tell others why you stand where you do. Nothing is shown publicly unless you check the box.</p>
+  <textarea id="op" maxlength="1000" rows="4" placeholder="Why are you for or against?">${esc(row.opinion_text || '')}</textarea>
+  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> Show my name, position and comment on the public page</label>
+  <div class="actions"><button type="button" id="saveOp">Save my view</button></div>
+  <p id="opfb" class="fine" role="status" aria-live="polite"></p>
+</div>
 <div class="invite">
   <h2>Invite others</h2>
   <p class="body">Share the public page, including with people who may disagree. Keep this certificate link private.</p>
@@ -431,6 +479,7 @@ async function copy(s,m){try{await navigator.clipboard.writeText(s);fb.textConte
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(D[b.dataset.copy])));
 document.getElementById('dl').addEventListener('click',()=>{const doc='<!doctype html><meta charset="utf-8"><title>Proclamation Participation Certificate</title>'+D.html;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='proclamation-certificate.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 document.getElementById('copyInvite').addEventListener('click',()=>copy(D.invite,'Invitation link copied.'));
+document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Saved. Your view will appear on the public page.':'Saved privately.'):(j.error||'Could not save. Please try again.');}catch{f.textContent='Could not save. Please try again.';}});
 document.getElementById('share').addEventListener('click',async()=>{const d={title:'Rights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
@@ -452,7 +501,7 @@ function legacyCertificate(row, n, token, L) {
 <p class="body">and is hereby recognized as</p>
 <div class="seal"><span>Human</span><b>No. ${n.toLocaleString('en-US')}</b></div>
 <div class="foot"><div><div class="line">${date}</div><small>Date of confirmation</small></div>
-<div><div class="line sig">Nick Laudani</div><small>Author of the Proclamation</small></div></div>
+<div><div class="line sig">Copyrights for Humans Initiative</div><small>Author of the Proclamation</small></div></div>
 <p class="fine">Proclamation first signed November 8, 2026. Verified by the ancient method of clicking a link in an email. Witnessed by an AI, who remains unable to sign.</p>
 <div class="actions">
   <button onclick="window.print()">Print certificate</button>
@@ -489,10 +538,12 @@ h2{font-family:"IM Fell English SC",serif;font-weight:400;font-size:26px;margin:
 .foot small{font-family:Inter,sans-serif;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#5a4630}
 .fine{font-size:14px;font-style:italic;color:#5a4630;margin-top:24px}.fine a{color:#5a4630}
 .invite{margin-top:30px;padding-top:22px;border-top:1px dashed #cdb88f}.invite a{color:#9b1c1c}
+#voice textarea{width:100%;font:17px/1.5 Georgia,serif;padding:10px;border:1px solid #cdb88f;border-radius:4px;background:rgba(255,255,255,.5);color:#2b1d0e}
+#voice .pub{display:flex;gap:8px;align-items:flex-start;justify-content:center;font-size:15px;margin-top:10px}#voice .opt{font-size:14px;color:#5a4630}
 .actions{margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .actions button,.actions a{font-family:Inter,sans-serif;font-size:13px;padding:9px 16px;border-radius:999px;border:1px solid #5a4630;background:transparent;color:#2b1d0e;cursor:pointer;text-decoration:none}
 .actions button:hover,.actions a:hover{background:#2b1d0e;color:#f4ead5}
-@media print{body{background:#fff;padding:0}.card{box-shadow:none}.actions,.fine a,.invite .actions,.banner,#fb{display:none}}
+@media print{body{background:#fff;padding:0}.card{box-shadow:none}.actions,.fine a,.invite .actions,.banner,#fb,#voice{display:none}}
 @media(max-width:600px){.card{padding:44px 24px}}
 </style></head><body><main class="card">${inner}</main></body></html>`, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' } });
 }

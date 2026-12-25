@@ -86,3 +86,7 @@ details.formal .deeper{padding-left:4px}
 .fork-btn:hover{background:var(--seal-dark)}
 .fork-more{font-style:italic;color:var(--ink-soft);margin:14px 0 0}
 html{scroll-behavior:smooth}
+
+.voices .voice{margin:0 0 14px;padding:14px 18px;background:rgba(255,255,255,.3);border-left:3px solid var(--seal);border-radius:3px}
+.voices .voice p{margin:0 0 6px;font-size:18px;white-space:pre-line}
+.voices .voice footer{font:12px Inter,sans-serif;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase}

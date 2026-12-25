@@ -27,19 +27,15 @@ form.addEventListener("submit", async (event) => {
   data.profession = document.getElementById("profession").value.trim();
   data.stance = document.querySelector('input[name="stance"]:checked')?.value || "";
   data.join_movement = data.stance === "for";
-  data.publish_opinion = document.getElementById("publish_opinion").checked;
-  data.opinion_text = document.getElementById("opinion_text").value.trim();
-  data.public_comment = data.publish_opinion ? data.opinion_text : "";
-  data.public_name = data.publish_opinion ? data.name.trim() : "";
-  data.public_position = data.publish_opinion ? data.stance : "";
+  // Public sharing is offered later, on the certificate page linked from the thank-you email.
+  data.publish_opinion = false;
+  data.opinion_text = "";
 
 
   if (data.website) return;
   if (!data.stance) return fail("Please select For or Against.");
-  if (data.publish_opinion && !data.opinion_text) return fail("Please write an explanation if you want your named opinion shared publicly.");
   if (!data.name || data.name.trim().length < 2) return fail("Please add your name. Proclamations need signatures.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || "")) return fail("Please enter a valid email address.");
-  if (data.opinion_text.length > 1000) return fail("Please keep your comments within 1,000 characters.");
   if (!data.human) return fail("Please confirm that you are not a robot.");
 
   if (!FORM_ENDPOINT) return fail("Signing is not available right now. Nothing was recorded.");
@@ -112,3 +108,23 @@ async function loadCount() {
   } catch { /* Count is optional. */ }
 }
 loadCount();
+
+// Voices: comments people chose to share publicly from their certificate page.
+(async () => {
+  try {
+    const r = await fetch("/api/comments", { headers: { Accept: "application/json" } });
+    if (!r.ok) return;
+    const { comments = [] } = await r.json();
+    if (!comments.length) return;
+    const list = document.getElementById("voices-list");
+    for (const c of comments.slice(0, 30)) {
+      const card = document.createElement("blockquote");
+      card.className = "voice";
+      const p = document.createElement("p"); p.textContent = c.comment;
+      const who = document.createElement("footer");
+      who.textContent = `${c.name} · ${String(c.position || "").split(" — ")[0]}`;
+      card.append(p, who); list.append(card);
+    }
+    document.getElementById("voices").hidden = false;
+  } catch {}
+})();

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261130">
+  <link rel="stylesheet" href="./styles.css?v=20261225">
 </head>
 <body>
 <main class="scroll">
@@ -71,8 +71,6 @@
 <label class="choice"><input type="radio" name="stance" value="for" required><span class="card"><span class="tick">✓</span><span><span class="choice-title">For — I Support the Idea That Copyrights Are for Humans</span></span></span></label>
 <label class="choice"><input type="radio" name="stance" value="against"><span class="card"><span class="tick">✓</span><span><span class="choice-title">Against — I Have a Different View</span><span class="desc">Record my opposing position, without counting me as a supporter.</span></span></span></label>
 </fieldset>
-<div class="opinion-section"><label for="opinion_text">Why are you for or against? <span class="optional">(optional)</span></label><textarea id="opinion_text" name="opinion_text" rows="4" maxlength="1000" placeholder="Explain your position in your own words…"></textarea><p class="fine">Your explanation stays private unless you check the public-sharing box below.</p></div>
-<label class="check publish-opinion"><input type="checkbox" id="publish_opinion" name="publish_opinion"><span class="box" aria-hidden="true">✓</span><span><strong>Share my position and written opinion publicly, with my name.</strong><small>Available to both For and Against participants. Your name and chosen position may be shown alongside your written comments. Your email is required for verification but will never be published.</small></span></label>
 <div class="fields">
         <div class="field"><label for="name">Your Name <span class="required" aria-label="required">*</span></label><input id="name" name="name" type="text" autocomplete="name" placeholder="As you'd sign it" required></div>
         <div class="field"><label for="email">Email <span class="required" aria-label="required">*</span> <span class="optional">(kept private)</span></label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
@@ -88,7 +86,7 @@
 
       <p class="setup-note" id="setup-note">We&rsquo;ll email you a link to confirm. Check Spam if you don&rsquo;t see it.</p>
       <p class="error" id="error" role="alert" aria-live="assertive" tabindex="-1" style="display:none;border:2px solid #9b1c1c;border-radius:6px;background:#fff6e9;padding:16px;color:#8f1e1e;font:700 15px/1.5 Arial,sans-serif"></p>
-      <p class="setup-note" id="consent-note">Sealing records your choice privately so it can be counted. Nothing is public unless you choose to share.</p>
+      <p class="setup-note" id="consent-note">Sealing records your choice privately so it can be counted. Nothing is shown publicly.</p>
       <div class="sign-wrap"><button class="sign" type="submit" id="signBtn">Record My<br>Position<span>✦ SEAL IT ✦</span></button></div>
       <div class="outcome">After you confirm, you&rsquo;ll get your personal certificate. <a href="./certificate-preview.html">See a sample</a>.</div>
     </div>
@@ -105,7 +103,12 @@
 
 
 </main>
+<section id="voices" class="voices" aria-labelledby="voices-heading" hidden>
+<div class="rule" aria-hidden="true">❦</div>
+<h2 id="voices-heading">Voices</h2><p class="h2sub">Why people stand where they do, shared by choice after confirming.</p>
+<div id="voices-list"></div>
+</section>
 <footer><p>Questions, or didn&rsquo;t get your email? Write to <a href="mailto:onlyuno@spinstream.xyz">onlyuno@spinstream.xyz</a>.</p><p>© Rights for Humans, Not Robots · <a href="https://rightsforhumansnotrobots.org/">rightsforhumansnotrobots.org</a></p></footer>
-<script src="./script.js?v=20261130" defer></script>
+<script src="./script.js?v=20261225" defer></script>
 </body>
 </html>
