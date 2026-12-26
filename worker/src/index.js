@@ -496,9 +496,9 @@ ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleStri
 <p id="fb" class="fine" role="status" aria-live="polite"></p>
 <div class="invite" id="voice">
   <h2>Share your view <span class="opt">(optional)</span></h2>
-  <p class="body">Tell others why you stand where you do. Nothing is shown publicly unless you check the box.</p>
+  <p class="body">Tell others why you stand where you do. Your signature already counts, whatever you choose here.</p>
   <textarea id="op" maxlength="1000" rows="4" placeholder="Why are you for or against?">${esc(row.opinion_text || '')}</textarea>
-  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> Show my name, position and comment on the public page</label>
+  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> Also show my comment publicly on the site, with my name and position.</label>
   <div class="actions"><button type="button" id="saveOp">Save my view</button></div>
   <p id="opfb" class="fine" role="status" aria-live="polite"></p>
 </div>
