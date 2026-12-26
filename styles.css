@@ -118,3 +118,5 @@ html{scroll-behavior:smooth}
 .scroll>footer{color:var(--ink-soft)}.scroll>footer a{color:var(--ink-soft)}
 
 .ts-box{display:flex;justify-content:center;margin:6px 0}
+
+.after-lead{text-align:center;font-style:italic;color:var(--ink-soft);margin:26px 0 0}

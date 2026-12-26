@@ -69,6 +69,7 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("sentTo").textContent = data.email.trim();
     document.getElementById("thanksName").textContent = "Thank you, " + data.name.trim().split(/\s+/)[0];
     document.getElementById("success").classList.add("show");
+    document.getElementById("after-sign").hidden = false; // news, support and allies appear only after signing
     document.getElementById("success").scrollIntoView({ behavior: "smooth", block: "center" });
     document.getElementById("success").focus({ preventScroll: true });
   } catch (error) {
