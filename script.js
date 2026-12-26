@@ -33,7 +33,7 @@ form.addEventListener("submit", async (event) => {
 
   const data = Object.fromEntries(new FormData(form).entries());
   data.agree = true; // Consent is given by sealing; see the notice above the button.
-  data.human = document.getElementById("human").checked;
+  data.human = true; // Stated above the Seal button; Turnstile does the actual human check.
   data.confirmation_only = !document.getElementById("updates_opt_in").checked;
   data.updates_opt_in = document.getElementById("updates_opt_in").checked;
   data.motivation = document.querySelector('input[name="motivation"]:checked')?.value || "";
@@ -49,7 +49,6 @@ form.addEventListener("submit", async (event) => {
   if (!data.stance) return fail("Please select For or Against.");
   if (!data.name || data.name.trim().length < 2) return fail("Please add your name. Proclamations need signatures.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || "")) return fail("Please enter a valid email address.");
-  if (!data.human) return fail("Please confirm that you are not a robot.");
 
   if (!FORM_ENDPOINT) return fail("Signing is not available right now. Nothing was recorded.");
   data.ts_token = (window.turnstile && tsWidget !== null) ? (turnstile.getResponse(tsWidget) || "") : "";
