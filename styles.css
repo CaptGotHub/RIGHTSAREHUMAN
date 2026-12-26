@@ -120,3 +120,5 @@ html{scroll-behavior:smooth}
 .ts-box{display:flex;justify-content:center;margin:6px 0}
 
 .after-lead{text-align:center;font-style:italic;color:var(--ink-soft);margin:26px 0 0}
+
+button.sign{outline:1px solid #2f9e5a;outline-offset:5px}button.sign:focus-visible{outline:2px solid #2f9e5a}
