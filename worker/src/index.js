@@ -472,7 +472,7 @@ function rfhCertificate(row, supporterNo, token, isNew, L) {
     + `<p style="letter-spacing:.15em;font-size:12px">COPYRIGHTS FOR HUMANS, NOT ROBOTS</p><h2 style="font-weight:normal">${title}</h2>`
     + `<p style="font-size:26px;font-style:italic">${esc(row.name)}</p><p><strong>${esc(posLine)}</strong>${numLine ? '<br>' + esc(numLine) : ''}</p>`
     + `<p>Confirmed by email ${esc(date)}</p><p><a href="${RFH_HOME}">${RFH_HOME}</a></p></article>`;
-  const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME, c: token, opUrl: `${L.base}/api/opinion` }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ text, md, html: htmlSnippet, invite: RFH_HOME, c: token, opUrl: `${L.base}/api/opinion`, voices: L.rfh ? '/voices' : RFH_SITE + '/voices' }).replace(/</g, '\\u003c');
 
   return `
 ${isNew ? '<p class="banner">✓ Confirmed. Your response is recorded.</p>' : ''}
@@ -498,7 +498,7 @@ ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleStri
   <h2>Share your view <span class="opt">(optional)</span></h2>
   <p class="body">Tell others why you stand where you do. Your signature already counts, whatever you choose here.</p>
   <textarea id="op" maxlength="1000" rows="4" placeholder="Why are you for or against?">${esc(row.opinion_text || '')}</textarea>
-  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> Also show my comment publicly on the site, with my name and position.</label>
+  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> <span>Also show my comment publicly on the <a href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}" target="_blank" rel="noopener">Voices page</a>, with my name and position.</span></label>
   <div class="actions"><button type="button" id="saveOp">Save my view</button></div>
   <p id="opfb" class="fine" role="status" aria-live="polite"></p>
 </div>
@@ -516,7 +516,7 @@ async function copy(s,m){try{await navigator.clipboard.writeText(s);fb.textConte
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(D[b.dataset.copy])));
 document.getElementById('dl').addEventListener('click',()=>{const doc='<!doctype html><meta charset="utf-8"><title>Proclamation Participation Certificate</title>'+D.html;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='proclamation-certificate.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 document.getElementById('copyInvite').addEventListener('click',()=>copy(D.invite,'Invitation link copied.'));
-document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Saved. Your view will appear on the public page.':'Saved privately.'):(j.error||'Could not save. Please try again.');}catch{f.textContent='Could not save. Please try again.';}});
+document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Your comment is now public. It can take a minute to appear. ':'Saved privately.'):(j.error||'Could not save. Please try again.');if(j.ok&&j.published){const a=document.createElement('a');a.href=D.voices;a.textContent='See it on the Voices page';f.append(a);}}catch{f.textContent='Could not save. Please try again.';}});
 document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
