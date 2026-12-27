@@ -520,7 +520,45 @@ document.getElementById('saveOp').addEventListener('click',async()=>{const f=doc
 document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
-</script>`;
+</script>
+${L.rfh ? confirmedExtras() : ''}`;
+}
+
+// This function is used only after certificatePage has found a verified row.
+function confirmedExtras() {
+  return `
+<div id="confirmed-extras">
+<div class="rule" aria-hidden="true">❦</div>
+<section class="wire" aria-labelledby="wire-heading">
+<h2 id="wire-heading">The Copyright Wire</h2>
+<div class="ticker" data-ticker data-cat="law" aria-label="Latest copyright and law headlines" hidden></div>
+<ol class="headlines short" data-headlines data-limit="5"></ol>
+<p class="more"><a href="/news">More headlines &rarr;</a></p>
+</section>
+
+<div class="rule" aria-hidden="true">❦</div>
+<section class="support" id="support" aria-labelledby="support-heading">
+<h2 id="support-heading">Support the work</h2>
+<p>Signing is always free. To help keep this effort going, become a supporting member of <em>The Human Frequency</em>, our publication on music, technology, copyright and human creativity, for $5 a month. Members get the weekly Best &amp; Worst of the Week in music copyright and AI, event alerts, early news and the members-only chat.</p>
+<p><a class="fork-btn" href="https://captainspacetime.substack.com/subscribe" target="_blank" rel="noopener noreferrer">Become a member · $5/month</a></p>
+<p class="fine">Memberships are billed through Substack and are not tax-deductible.</p>
+</section>
+
+<div class="rule" aria-hidden="true">❦</div>
+<section class="allies" aria-labelledby="allies-heading">
+<h2 id="allies-heading">Allies &amp; Tools</h2><p class="h2sub">Tools and projects for people who create.</p>
+<div class="ally-grid">
+<a class="ally" href="https://captainspacetime.substack.com/" target="_blank" rel="noopener noreferrer"><span class="tag">Newsletter</span><strong>The Human Frequency</strong><span>Weekly news and commentary on music, copyright and human creativity.</span></a>
+<a class="ally" href="https://spinstream.xyz/" target="_blank" rel="noopener noreferrer"><span class="tag">Related venture</span><strong>SpinStream</strong><span>Music technology, streaming and digital ownership.</span></a>
+<a class="ally" href="https://onlyuno.xyz/" target="_blank" rel="noopener noreferrer"><span class="tag">Related venture</span><strong>OnlyUno</strong><span>One-of-a-kind works, with proof a human made them.</span></a>
+<a class="ally" href="https://copytight.xyz/" target="_blank" rel="noopener noreferrer"><span class="tag">Related venture</span><strong>CopyTightSound</strong><span>For working musicians: live recordings, royalties and fan partnerships.</span></a>
+<a class="ally" href="https://captainspacetime.substack.com/s/the-second-ticket" target="_blank" rel="noopener noreferrer"><span class="tag">Related venture</span><strong>The Second Ticket</strong><span>The show you get to take home.</span></a>
+<a class="ally" href="https://www.easysong.com/" target="_blank" rel="noopener noreferrer"><span class="tag">Tool for musicians</span><strong>EasySong</strong><span>Cover song licensing for independent artists.</span></a>
+</div>
+<p class="fine">SpinStream, OnlyUno, CopyTightSound and The Second Ticket are related ventures connected to this campaign. Other tools are listed because musicians find them useful, not as paid sponsorships.</p>
+</section>
+</div>
+<script src="/news.js?v=20261225d" defer></script>`;
 }
 
 function legacyCertificate(row, n, token, L) {
@@ -580,6 +618,30 @@ h2{font-family:"IM Fell English SC",serif;font-weight:400;font-size:26px;margin:
 .actions{margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .actions button,.actions a{font-family:Inter,sans-serif;font-size:13px;padding:9px 16px;border-radius:999px;border:1px solid #5a4630;background:transparent;color:#2b1d0e;cursor:pointer;text-decoration:none}
 .actions button:hover,.actions a:hover{background:#2b1d0e;color:#f4ead5}
+/* Post-confirmation content; kept off the printed certificate. */
+#confirmed-extras{--parchment:#f4ead5;--ink:#2b1d0e;--ink-soft:#5a4630;--seal:#9b1c1c;--seal-dark:#6e1212;--gold:#b8892f;--line:#cdb88f;line-height:1.55}
+#confirmed-extras .rule{display:flex;align-items:center;gap:14px;margin:26px 0;color:var(--gold)}
+#confirmed-extras .rule:before,#confirmed-extras .rule:after{content:"";flex:1;height:1px;background:var(--line)}
+#confirmed-extras .h2sub{text-align:center;font-style:italic;color:var(--ink-soft);margin:0 0 20px}
+#confirmed-extras .headlines,#confirmed-extras .ally-grid{text-align:left}
+#confirmed-extras .fork-btn{display:inline-block;background:var(--seal);color:#fff8ea;text-decoration:none;font:700 15px Inter,sans-serif;letter-spacing:.04em;padding:12px 22px;border-radius:999px;box-shadow:0 4px 0 var(--seal-dark)}
+#confirmed-extras .fork-btn:hover{background:var(--seal-dark)}
+#confirmed-extras .ticker{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0;margin:14px 0 6px;font:13px Inter,sans-serif;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+#confirmed-extras .ticker-track{display:inline-block;animation:confirmed-tick 90s linear infinite}
+#confirmed-extras .ticker:hover .ticker-track,#confirmed-extras .ticker:focus-within .ticker-track{animation-play-state:paused}
+#confirmed-extras .ticker-item{margin-right:34px}#confirmed-extras .ticker-item b{color:var(--seal);font-weight:600;margin-right:4px}#confirmed-extras .ticker-item a{color:var(--ink);text-decoration:none}#confirmed-extras .ticker-item a:hover{text-decoration:underline}
+@keyframes confirmed-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){#confirmed-extras .ticker{white-space:normal}#confirmed-extras .ticker-track{animation:none}#confirmed-extras .ticker-item[aria-hidden]{display:none}}
+#confirmed-extras .headlines{list-style:none;padding:0;margin:12px 0}#confirmed-extras .headlines li{padding:10px 2px;border-bottom:1px dashed var(--line)}
+#confirmed-extras .headlines li a{color:var(--ink);font-size:18px;text-decoration:none}#confirmed-extras .headlines li a:hover{color:var(--seal);text-decoration:underline}
+#confirmed-extras .headlines .meta{display:block;font:12px Inter,sans-serif;letter-spacing:.04em;color:var(--ink-soft);margin-top:3px}
+#confirmed-extras .headlines.short li a{font-size:17px}#confirmed-extras .wire .more{text-align:right;font:13px Inter,sans-serif}#confirmed-extras .wire .more a{color:var(--seal)}
+#confirmed-extras .support{text-align:center}#confirmed-extras .support p{font-size:18px}#confirmed-extras .support .fine{font:12px Inter,sans-serif;color:var(--ink-soft)}
+#confirmed-extras .ally-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 200px),1fr));gap:12px;margin:14px 0}
+#confirmed-extras .ally{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.3);color:var(--ink);text-decoration:none}
+#confirmed-extras .ally:hover{border-color:var(--seal)}#confirmed-extras .ally strong{font-size:19px}#confirmed-extras .ally span{font-size:15px;color:var(--ink-soft)}
+#confirmed-extras .allies .fine{font:12px/1.5 Inter,sans-serif;color:var(--ink-soft)}
+@media print{#confirmed-extras{display:none!important}}
 @media print{body{background:#fff;padding:0}.card{box-shadow:none}.actions,.fine a,.invite .actions,.banner,#fb,#voice{display:none}}
 @media(max-width:600px){.card{padding:44px 24px}}
 </style></head><body><main class="card">${inner}</main></body></html>`, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' } });

@@ -142,7 +142,19 @@ await t('certificate comes from server record, offers text/MD/HTML/print + invit
   assert.ok(!h.includes('ada@example.test'));
   assert.ok(!h.includes('Mathematician'), 'profession must stay private');
   assert.equal(r.headers.get('cache-control'), 'no-store');
-  assert.equal((await call(ORG + '/certificate?c=' + 'f'.repeat(48))).status, 404);
+  const missing = await call(ORG + '/certificate?c=' + 'f'.repeat(48));
+  assert.equal(missing.status, 404);
+  assert.ok(!(await missing.text()).includes('id="confirmed-extras"'));
+  assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
+});
+
+await t('verified certificate alone renders the moved sections and existing news loader', async () => {
+  const page = await (await call(ORG + '/certificate?c=' + adaCert)).text();
+  for (const fragment of ['id="confirmed-extras"', 'The Copyright Wire', 'Support the work', 'Allies &amp; Tools', 'src="/news.js?', 'href="/news"']) {
+    assert.ok(page.includes(fragment), 'missing ' + fragment);
+  }
+  assert.ok(page.indexOf('id="confirmed-extras"') > page.indexOf('Issued from the verified server record.'));
+  assert.ok(!sent.find(m => m.text.includes('/verify?t=') && m.text.includes('The Copyright Wire')), 'confirmation email is focused on verification');
 });
 
 await t('Against + publish: recorded, not in movement, comment public without email', async () => {
@@ -150,7 +162,7 @@ await t('Against + publish: recorded, not in movement, comment public without em
   await call(ORG + '/api/sign', { method: 'POST', body: form({ name: 'Bob Contrarian', email: 'bob@example.test', stance: 'against', publish_opinion: true, opinion_text: op, updates_opt_in: true }), origin: ORG });
   const r = await call(ORG + '/verify?t=' + tokenFrom(sent.at(-1)));
   const cert = await (await call(ORG + r.headers.get('location'))).text();
-  assert.ok(cert.includes('AGAINST — Recorded opinion, not a supporter')); assert.ok(!cert.includes('Supporter No.'));
+  assert.ok(cert.includes('AGAINST — Recorded opinion, not a supporter')); assert.ok(!cert.includes('Supporter No.')); assert.ok(cert.includes('id="confirmed-extras"'));
   assert.ok(!cert.includes('<img src=x'));
   const c = await (await call(ORG + '/api/count')).json();
   assert.deepEqual(c, { movement: 1, for: 1, against: 1, total_responses: 2 });
@@ -200,7 +212,7 @@ await t('legacy onlyuno flow intact; legacy verified link works once then moves 
   const r = await call(ONLY + '/verify?t=' + legacyTok);
   assert.equal(r.status, 303); assert.ok(r.headers.get('location').startsWith('/copyrightsforhumans/certificate?c='));
   const h = await (await call('https://onlyuno.xyz' + r.headers.get('location'))).text();
-  assert.ok(h.includes('Certificate of Humanity')); assert.ok(h.includes('Legacy Verified'));
+  assert.ok(h.includes('Certificate of Humanity')); assert.ok(h.includes('Legacy Verified')); assert.ok(!h.includes('id="confirmed-extras"'));
   assert.equal((await call(ONLY + '/verify?t=' + legacyTok)).status, 400);
   const s = await call(ONLY + '/api/sign', { method: 'POST', body: { name: 'Old Form', email: 'old@example.test', stance: 'human-at-the-helm', agree: true, human: true }, origin: 'https://onlyuno.xyz' });
   assert.equal(s.status, 200); assert.match(sent.at(-1).text, /onlyuno\.xyz\/copyrightsforhumans\/verify\?t=/);

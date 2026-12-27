@@ -7,7 +7,6 @@
  */
 const FORM_ENDPOINT = "/api/sign";
 const COUNT_ENDPOINT = "/api/count";
-const SHARE_URL = "https://rightsforhumansnotrobots.org/";
 
 const form = document.getElementById("proclamation");
 const errorEl = document.getElementById("error");
@@ -69,7 +68,14 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("sentTo").textContent = data.email.trim();
     document.getElementById("thanksName").textContent = "Thank you, " + data.name.trim().split(/\s+/)[0];
     document.getElementById("success").classList.add("show");
-    document.getElementById("after-sign").hidden = false; // news, support and allies appear only after signing
+    // The pending screen has one job: get the recipient to their email.
+    // Extras are rendered only on the server-verified certificate page.
+    document.getElementById("voices").hidden = true;
+    if (out.status === "already_verified") {
+      document.getElementById("success-stamp").textContent = "✓ ALREADY CONFIRMED";
+      document.getElementById("next-step").textContent = "OPEN YOUR CERTIFICATE";
+      document.getElementById("confirmation-instruction").textContent = "Your response already counts. Open the email and click “Open my certificate” to view it.";
+    }
     document.getElementById("success").scrollIntoView({ behavior: "smooth", block: "center" });
     document.getElementById("success").focus({ preventScroll: true });
   } catch (error) {
@@ -87,30 +93,6 @@ function fail(message) {
   errorEl.scrollIntoView({ behavior: "smooth", block: "center" });
   errorEl.focus({ preventScroll: true });
 }
-
-document.getElementById("copyLink").addEventListener("click", async (event) => {
-  try {
-    await navigator.clipboard.writeText(SHARE_URL);
-    event.currentTarget.textContent = "Copied!";
-  } catch {
-    event.currentTarget.textContent = SHARE_URL;
-  }
-});
-
-document.getElementById("shareBtn").addEventListener("click", async () => {
-  const shareData = {
-    title: "Copyrights for Humans",
-    text: "What do you think about protecting human rights and clarifying human personhood?",
-    url: SHARE_URL
-  };
-  if (navigator.share) {
-    try { await navigator.share(shareData); } catch { /* User cancelled sharing. */ }
-  } else {
-    const intent = "https://twitter.com/intent/tweet?text=" +
-      encodeURIComponent(shareData.text) + "&url=" + encodeURIComponent(SHARE_URL);
-    window.open(intent, "_blank", "noopener,noreferrer");
-  }
-});
 
 async function loadCount() {
   try {
@@ -141,6 +123,7 @@ loadCount();
       who.textContent = `${c.name} · ${String(c.position || "").split(" — ")[0]}`;
       card.append(p, who); list.append(card);
     }
-    document.getElementById("voices").hidden = false;
+    // Public comments are visible before submission, but never on the pending screen.
+    if (!document.getElementById("form-body").hidden) document.getElementById("voices").hidden = false;
   } catch {}
 })();
