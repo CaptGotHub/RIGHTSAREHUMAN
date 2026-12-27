@@ -70,7 +70,6 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("success").classList.add("show");
     // The pending screen has one job: get the recipient to their email.
     // Extras are rendered only on the server-verified certificate page.
-    document.getElementById("voices").hidden = true;
     if (out.status === "already_verified") {
       document.getElementById("success-stamp").textContent = "✓ ALREADY CONFIRMED";
       document.getElementById("next-step").textContent = "OPEN YOUR CERTIFICATE";
@@ -106,24 +105,3 @@ async function loadCount() {
   } catch { /* Count is optional. */ }
 }
 loadCount();
-
-// Voices: comments people chose to share publicly from their certificate page.
-(async () => {
-  try {
-    const r = await fetch("/api/comments", { headers: { Accept: "application/json" } });
-    if (!r.ok) return;
-    const { comments = [] } = await r.json();
-    if (!comments.length) return;
-    const list = document.getElementById("voices-list");
-    for (const c of comments.slice(0, 30)) {
-      const card = document.createElement("blockquote");
-      card.className = "voice";
-      const p = document.createElement("p"); p.textContent = c.comment;
-      const who = document.createElement("footer");
-      who.textContent = `${c.name} · ${String(c.position || "").split(" — ")[0]}`;
-      card.append(p, who); list.append(card);
-    }
-    // Public comments are visible before submission, but never on the pending screen.
-    if (!document.getElementById("form-body").hidden) document.getElementById("voices").hidden = false;
-  } catch {}
-})();
