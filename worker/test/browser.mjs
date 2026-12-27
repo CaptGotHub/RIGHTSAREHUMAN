@@ -37,7 +37,7 @@ const server = http.createServer(async (req, res) => {
     await Promise.all(waits);
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
-  const f = join(site, u.pathname === '/' ? 'index.html' : u.pathname.slice(1));
+  const f = join(site, u.pathname === '/' ? 'index.html' : u.pathname === '/voices' ? 'voices.html' : u.pathname.slice(1));
   if (!existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f));
 }).listen(0);
@@ -85,6 +85,26 @@ try {
   assert.equal(await page.locator('#confirmed-extras .ally').count(), 6);
   assert.ok(newsRequests > 0);
   await page.screenshot({ path: '/tmp/rfh-confirmed.png', fullPage: true });
+  await page.fill('#op', 'People make art; machines make copies.');
+  await page.check('#pub');
+  await page.click('#saveOp');
+  await page.waitForSelector('#opfb a');
+  await page.locator('#voice').screenshot({ path: '/tmp/rfh-share.png' });
+  await page.unroute('**/api/comments');
+  await page.click('#opfb a');
+  await page.waitForSelector('#voices-list .voice');
+  assert.equal(new URL(page.url()).pathname, '/voices');
+  assert.equal(await page.textContent('#voices-list .voice p'), 'People make art; machines make copies.');
+  assert.equal(await page.textContent('#voices-list .voice footer'), 'Grace Hopper · For');
+  assert.equal(await page.isVisible('#voices-status'), false);
+  await page.screenshot({ path: '/tmp/rfh-voices.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.setViewportSize({ width: 1100, height: 1400 });
+  sql.exec('UPDATE signatures SET publish_opinion = 0');
+  await page.reload();
+  await page.waitForFunction(() => /No public comments yet/.test(document.getElementById('voices-status').textContent));
+  await page.goBack(); await page.waitForSelector('#confirmed-extras .headlines li');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.emulateMedia({ media: 'print' });
@@ -100,7 +120,7 @@ try {
   assert.match(await page.textContent('#success'), /ALREADY CONFIRMED/);
   assert.equal(await page.locator('#wire-heading').count(), 0);
   assert.deepEqual(errors, []);
-  console.log('Browser smoke test passed: pending, verified certificate, headlines, mobile, print, invalid link, resubmission.');
+  console.log('Browser smoke test passed: pending, verified certificate, headlines, Voices page, mobile, print, invalid link, resubmission.');
 } finally {
   await browser.close();
   server.close();
