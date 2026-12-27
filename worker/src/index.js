@@ -60,7 +60,7 @@ export default {
       if (!RFH && path === '/' && request.method === 'GET') return page(env);
       if (path === '/api/count' && request.method === 'GET') return await count(env, L);
       if (path === '/api/comments' && request.method === 'GET') return await comments(env, L);
-      if (path === '/api/opinion' && request.method === 'POST') return await saveOpinion(request, env, L);
+      if (path === '/api/opinion' && request.method === 'POST') return await saveOpinion(request, env, ctx, L);
       if (path === '/api/sign') {
         if (request.method === 'POST') return await sign(request, env, ctx, L);
         return json({ ok: false, error: 'Method not allowed' }, 405, { allow: 'POST' });
@@ -321,7 +321,31 @@ async function sendThankYou(env, row, L) {
   }
 }
 
-async function saveOpinion(request, env, L) {
+// Sent once a comment goes from private to public. Editing a comment that is already public sends nothing.
+async function sendCommentPublic(env, row) {
+  if (!env.EMAIL) return;
+  const B = brand({ rfh: true });
+  const first = row.name.split(/\s+/)[0];
+  const voices = `${RFH_SITE}/voices`;
+  const cert = `${RFH_SITE}/certificate?c=${row.cert_token}#voice`;
+  const lead = 'Your comment is now on our Voices page, with your name and position, where anyone can read it. Thank you for speaking up. Tap below to see it alongside what others have said.';
+  const change = 'Want to change your comment or take it down? You can do both from your certificate';
+  try {
+    await env.EMAIL.send({
+      to: row.email,
+      from: { email: env.FROM_EMAIL || 'proclamation@onlyuno.xyz', name: B.name },
+      subject: 'Your comment is now on the Voices page',
+      text: `Hi ${first},\n\n${lead}\n\n${voices}\n\n${change} (keep this link private):\n${cert}\n\n— ${B.name}\n${B.host}`,
+      html: emailHtml(B, first, lead, voices, 'See my comment on Voices',
+        `Want to change your comment or take it down? You can do both from <a href="${cert}" style="color:#9b1c1c">your certificate</a>. Keep that link private. You're getting this email because you chose to share your comment publicly.`),
+      ...(env.NOTIFY_TO ? { replyTo: env.NOTIFY_TO } : {}),
+    });
+  } catch (e) {
+    console.error('comment email failed', e && e.message);
+  }
+}
+
+async function saveOpinion(request, env, ctx, L) {
   if (!L.rfh) return new Response('Not found', { status: 404 });
   const origin = request.headers.get('origin');
   if (!origin || !L.origin.test(origin)) return json({ ok: false, error: 'Forbidden' }, 403);
@@ -334,13 +358,22 @@ async function saveOpinion(request, env, L) {
   const publish = b.publish === true;
   if (publish && !opinion) return json({ ok: false, error: 'Please write your comment before choosing to share it publicly.' }, 400);
   if (/https?:\/\/|www\.|<|>/i.test(opinion)) return json({ ok: false, error: 'Please use plain text (no links).' }, 400);
-  const r = await env.DB.prepare('UPDATE signatures SET opinion_text = ?, publish_opinion = ? WHERE cert_token = ? AND verified = 1')
-    .bind(opinion || null, publish ? 1 : 0, c).run();
-  if (!r.meta.changes) return json({ ok: false, error: 'This certificate link isn\'t recognized.' }, 404);
+  // Publishing a private comment is its own statement, so a double tap can only claim (and email) once.
+  const row = publish ? await env.DB.prepare('SELECT name, email, stance, cert_token FROM signatures WHERE cert_token = ? AND verified = 1').bind(c).first() : null;
+  const first = publish ? await env.DB.prepare('UPDATE signatures SET opinion_text = ?, publish_opinion = 1 WHERE cert_token = ? AND verified = 1 AND publish_opinion = 0')
+    .bind(opinion, c).run() : null;
+  const newlyPublic = !!(first && first.meta.changes);
+  if (!newlyPublic) {
+    const r = await env.DB.prepare('UPDATE signatures SET opinion_text = ?, publish_opinion = ? WHERE cert_token = ? AND verified = 1')
+      .bind(opinion || null, publish ? 1 : 0, c).run();
+    if (!r.meta.changes) return json({ ok: false, error: 'This certificate link isn\'t recognized.' }, 404);
+  }
+  // Only For/Against comments appear on Voices, so only those get the email.
+  if (newlyPublic && row && POSITIONS[row.stance]) ctx.waitUntil(sendCommentPublic(env, row));
   return json({ ok: true, published: publish });
 }
 
-function emailHtml(B, first, lead, link, cta) {
+function emailHtml(B, first, lead, link, cta, footHtml = "This link is personal. If you didn't request it, ignore this email and nothing will be recorded.") {
   return `<!doctype html><html><body style="margin:0;background:#2a2118;padding:30px 12px;font-family:Georgia,serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;background:#f4ead5;border-radius:4px;padding:40px 36px;color:#2b1d0e">
@@ -350,7 +383,7 @@ function emailHtml(B, first, lead, link, cta) {
 <tr><td align="center" style="padding:28px 0">
 <a href="${link}" style="display:inline-block;background:#9b1c1c;color:#f9e7c8;text-decoration:none;font-size:18px;padding:14px 28px;border-radius:999px">${esc(cta)}</a>
 </td></tr>
-<tr><td style="font-size:14px;line-height:1.6;color:#5a4630">This link is personal. If you didn't request it, ignore this email and nothing will be recorded.</td></tr>
+<tr><td style="font-size:14px;line-height:1.6;color:#5a4630">${footHtml}</td></tr>
 <tr><td style="padding-top:26px;font-size:15px;font-style:italic">Copyrights for Humans, Not Robots</td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -498,7 +531,7 @@ ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleStri
   <h2>Share your view <span class="opt">(optional)</span></h2>
   <p class="body">Tell others why you stand where you do. Your signature already counts, whatever you choose here.</p>
   <textarea id="op" maxlength="1000" rows="4" placeholder="Why are you for or against?">${esc(row.opinion_text || '')}</textarea>
-  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> <span>Also show my comment publicly on the <a href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}" target="_blank" rel="noopener">Voices page</a>, with my name and position.</span></label>
+  <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> <span>Also show my comment publicly on the <a href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}" target="_blank" rel="noopener">Voices page</a>, with my name and position. We&rsquo;ll email you a link to it.</span></label>
   <div class="actions"><button type="button" id="saveOp">Save my view</button></div>
   <p id="opfb" class="fine" role="status" aria-live="polite">${row.publish_opinion ? `<a id="seeVoices" href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}">See my comment on Voices</a>` : ''}</p>
 </div>
