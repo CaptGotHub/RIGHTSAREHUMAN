@@ -129,9 +129,25 @@ await t('certificate offers optional share-your-view; saves privately or publicl
   assert.equal((await post({ c: adaCert, opinion_text: '', publish: true })).status, 400, 'public needs text');
   let r = await post({ c: adaCert, opinion_text: 'People make art.', publish: false }); assert.equal(r.status, 200);
   assert.equal(row('ada@example.test').publish_opinion, 0); assert.equal(row('ada@example.test').opinion_text, 'People make art.');
+  assert.ok(h.includes('email you a link to it'), 'the person is told to expect the email');
+  let n = sent.length;
   r = await post({ c: adaCert, opinion_text: 'People make art.', publish: true }); assert.equal((await r.json()).published, true);
+  assert.equal(sent.length, n + 1, 'going public sends one email');
+  const vm = sent.at(-1);
+  assert.equal(vm.to, 'ada@example.test'); assert.equal(vm.subject, 'Your comment is now on the Voices page');
+  assert.ok(vm.html.includes('href="https://rightsforhumansnotrobots.org/voices"') && vm.text.includes('/certificate?c=' + adaCert) && !vm.html.includes("didn't request it"));
+  await post({ c: adaCert, opinion_text: 'People make art!', publish: true });
+  assert.equal(sent.length, n + 1, 'editing a public comment sends nothing'); assert.equal(row('ada@example.test').opinion_text, 'People make art!');
+  await post({ c: adaCert, opinion_text: 'People make art.', publish: true });
+  assert.equal((await post({ c: 'c'.repeat(48), opinion_text: 'x', publish: true })).status, 404); assert.equal(sent.length, n + 1);
   const cm = await (await call(ORG + '/api/comments')).json(); assert.ok(cm.comments.some(x => x.comment === 'People make art.' && x.name === 'Ada Lovelace'));
   r = await post({ c: adaCert, opinion_text: 'People make art.', publish: false }); assert.equal(row('ada@example.test').publish_opinion, 0);
+  assert.equal(sent.length, n + 1, 'hiding sends nothing');
+  const broken = { ...env, EMAIL: { send: async () => { throw new Error('down'); } } };
+  r = await call(ORG + '/api/opinion', { method: 'POST', body: { c: adaCert, opinion_text: 'People make art.', publish: true }, origin: ORG, e: broken });
+  assert.equal((await r.json()).published, true, 'a failed email never blocks the comment');
+  await post({ c: adaCert, opinion_text: 'People make art.', publish: false });
+  if (process.env.DUMP_EMAIL) writeFileSync(process.env.DUMP_EMAIL, vm.html);
 });
 
 await t('certificate comes from server record, offers text/MD/HTML/print + invite link, never shows email', async () => {
