@@ -92,6 +92,7 @@ html{scroll-behavior:smooth}
 .voices .voice footer{font:12px Inter,sans-serif;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase}
 .voices .voice p{overflow-wrap:anywhere}.voices .voice footer{text-align:left;padding:0;margin:0;max-width:none}.voices-status{text-align:center;font-style:italic;color:var(--ink-soft)}
 .voices-link{text-align:center;font:14px Inter,sans-serif;color:var(--ink-soft);margin:10px 0 0}.voices-link a{color:var(--seal)}
+p.voices-link.read-link{font:14px/1.5 Inter,sans-serif!important;margin:14px 0 16px!important}
 .voices-page{max-width:940px}.voices-layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:32px;align-items:start}
 .voices-aside{border-left:1px solid var(--line);padding-left:20px;font:13px/1.55 Inter,sans-serif;color:var(--ink-soft)}.voices-aside p{margin:0 0 14px}.voices-aside a{color:var(--seal)}
 @media(max-width:700px){.voices-layout{grid-template-columns:minmax(0,1fr)}.voices-aside{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}}
