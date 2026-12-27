@@ -49,12 +49,6 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('https://challenges.cloudflare.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
-  let releaseComments;
-  const commentsGate = new Promise(resolve => { releaseComments = resolve; });
-  await page.route('**/api/comments', async route => {
-    await commentsGate;
-    await route.fulfill({ json: { comments: [{ name: 'Public Test', position: 'For', comment: 'A public view.' }] } });
-  });
   let newsRequests = 0;
   await page.route('**/api/news*', route => {
     newsRequests++;
@@ -70,9 +64,6 @@ try {
   assert.equal(await page.locator('#success button, #success a').count(), 0);
   assert.equal(await page.locator('#wire-heading, #support-heading, #allies-heading').count(), 0);
   assert.equal(newsRequests, 0, 'no news calls on landing or pending screens');
-  releaseComments();
-  await page.waitForFunction(() => document.getElementById('voices-list').children.length > 0);
-  assert.equal(await page.isVisible('#voices'), false, 'late comments must not distract pending signer');
   assert.equal(sql.prepare('SELECT verified FROM signatures').get().verified, 0);
   await page.screenshot({ path: '/tmp/rfh-pending.png' });
   const link = sent[0].text.match(/https:\/\/rightsforhumansnotrobots\.org(\/verify\?t=[a-f0-9]{48})/)[1];
@@ -88,15 +79,15 @@ try {
   await page.fill('#op', 'People make art; machines make copies.');
   await page.check('#pub');
   await page.click('#saveOp');
-  await page.waitForSelector('#opfb a');
+  await page.waitForSelector('#seeVoices');
   await page.locator('#voice').screenshot({ path: '/tmp/rfh-share.png' });
-  await page.unroute('**/api/comments');
-  await page.click('#opfb a');
+  await page.click('#seeVoices');
   await page.waitForSelector('#voices-list .voice');
   assert.equal(new URL(page.url()).pathname, '/voices');
   assert.equal(await page.textContent('#voices-list .voice p'), 'People make art; machines make copies.');
   assert.equal(await page.textContent('#voices-list .voice footer'), 'Grace Hopper · For');
   assert.equal(await page.isVisible('#voices-status'), false);
+  assert.equal(await page.locator('form, .fork-btn, a[href*="#proclamation"]').count(), 0, 'no second sign-up on Voices');
   await page.screenshot({ path: '/tmp/rfh-voices.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -105,6 +96,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => /No public comments yet/.test(document.getElementById('voices-status').textContent));
   await page.goBack(); await page.waitForSelector('#confirmed-extras .headlines li');
+  assert.equal(await page.locator('main a[href="https://rightsforhumansnotrobots.org/"]').count(), 0, 'certificate has no link back to the signing page');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.emulateMedia({ media: 'print' });

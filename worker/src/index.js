@@ -500,12 +500,12 @@ ${numLine ? `<div class="seal"><span>For</span><b>No. ${supporterNo.toLocaleStri
   <textarea id="op" maxlength="1000" rows="4" placeholder="Why are you for or against?">${esc(row.opinion_text || '')}</textarea>
   <label class="pub"><input type="checkbox" id="pub"${row.publish_opinion ? ' checked' : ''}> <span>Also show my comment publicly on the <a href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}" target="_blank" rel="noopener">Voices page</a>, with my name and position.</span></label>
   <div class="actions"><button type="button" id="saveOp">Save my view</button></div>
-  <p id="opfb" class="fine" role="status" aria-live="polite"></p>
+  <p id="opfb" class="fine" role="status" aria-live="polite">${row.publish_opinion ? `<a id="seeVoices" href="${L.rfh ? '/voices' : RFH_SITE + '/voices'}">See my comment on Voices</a>` : ''}</p>
 </div>
 <div class="invite">
-  <h2>Invite others</h2>
-  <p class="body">Share the public page, including with people who may disagree. Keep this certificate link private.</p>
-  <p><a href="${RFH_HOME}">${RFH_HOME}</a></p>
+  <h2>Invite someone new to sign</h2>
+  <p class="body">Send this link to someone who hasn&rsquo;t signed yet, including people who may disagree. Keep this certificate link private.</p>
+  <p>${RFH_HOME}</p>
   <div class="actions"><button type="button" id="copyInvite">Copy invitation link</button><button type="button" id="share">Share</button></div>
 </div>
 ${row.confirmation_only ? '' : `<p class="fine"><a href="${L.base}/unsubscribe?t=${token}">Stop update emails</a></p>`}
@@ -516,7 +516,7 @@ async function copy(s,m){try{await navigator.clipboard.writeText(s);fb.textConte
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(D[b.dataset.copy])));
 document.getElementById('dl').addEventListener('click',()=>{const doc='<!doctype html><meta charset="utf-8"><title>Proclamation Participation Certificate</title>'+D.html;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='proclamation-certificate.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 document.getElementById('copyInvite').addEventListener('click',()=>copy(D.invite,'Invitation link copied.'));
-document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Your comment is now public. It can take a minute to appear. ':'Saved privately.'):(j.error||'Could not save. Please try again.');if(j.ok&&j.published){const a=document.createElement('a');a.href=D.voices;a.textContent='See it on the Voices page';f.append(a);}}catch{f.textContent='Could not save. Please try again.';}});
+document.getElementById('saveOp').addEventListener('click',async()=>{const f=document.getElementById('opfb');f.textContent='Saving…';try{const r=await fetch(D.opUrl,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({c:D.c,opinion_text:document.getElementById('op').value,publish:document.getElementById('pub').checked})});const j=await r.json();f.textContent=j.ok?(j.published?'Your comment is now public. It can take a minute to appear. ':'Saved privately.'):(j.error||'Could not save. Please try again.');if(j.ok&&j.published){const a=document.createElement('a');a.href=D.voices;a.id='seeVoices';a.textContent='See my comment on Voices';f.append(document.createElement('br'),a);}}catch{f.textContent='Could not save. Please try again.';}});
 document.getElementById('share').addEventListener('click',async()=>{const d={title:'Copyrights for Humans, Not Robots',text:'Are you for or against? Add your voice to the Proclamation.',url:D.invite};if(navigator.share){try{await navigator.share(d);}catch{}}else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+encodeURIComponent(d.url),'_blank','noopener');}});
 if(location.search.includes('new=1'))history.replaceState(null,'',location.pathname+location.search.replace(/&new=1/,''));
 })();
@@ -614,7 +614,7 @@ h2{font-family:"IM Fell English SC",serif;font-weight:400;font-size:26px;margin:
 .fine{font-size:14px;font-style:italic;color:#5a4630;margin-top:24px}.fine a{color:#5a4630}
 .invite{margin-top:30px;padding-top:22px;border-top:1px dashed #cdb88f}.invite a{color:#9b1c1c}
 #voice textarea{width:100%;font:17px/1.5 Georgia,serif;padding:10px;border:1px solid #cdb88f;border-radius:4px;background:rgba(255,255,255,.5);color:#2b1d0e}
-#voice .pub{display:flex;gap:8px;align-items:flex-start;justify-content:center;font-size:15px;margin-top:10px}#voice .opt{font-size:14px;color:#5a4630}
+#voice .pub{display:flex;gap:8px;align-items:flex-start;justify-content:center;font-size:15px;margin-top:10px}#seeVoices{display:inline-block;margin-top:12px;background:#9b1c1c;color:#fff8ea;text-decoration:none;font:700 15px Inter,sans-serif;padding:12px 22px;border-radius:999px}#seeVoices:hover{background:#6e1212}#voice .opt{font-size:14px;color:#5a4630}
 .actions{margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .actions button,.actions a{font-family:Inter,sans-serif;font-size:13px;padding:9px 16px;border-radius:999px;border:1px solid #5a4630;background:transparent;color:#2b1d0e;cursor:pointer;text-decoration:none}
 .actions button:hover,.actions a:hover{background:#2b1d0e;color:#f4ead5}

@@ -7,7 +7,7 @@
     if (!response.ok) throw new Error("comments unavailable");
     const { comments = [] } = await response.json();
     if (!comments.length) {
-      status.textContent = "No public comments yet. Yours could be the first.";
+      status.textContent = "No public comments yet.";
       return;
     }
     for (const c of comments) {
