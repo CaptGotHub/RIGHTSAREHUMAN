@@ -133,15 +133,87 @@
     }
   }
 
+  // News board: a top story, then a block of small links per subject.
+  const SECTIONS = [
+    ["law", "CopyTight & Copyright"],
+    ["rights", "AI & Human Rights"],
+    ["news", "AI & Music Business"],
+    ["tech", "Cybersecurity"],
+  ];
+  const BLOCK = 7;
+
+  function make(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function smallLinks(groups) {
+    const ul = make("ul");
+    for (const { lead, more } of groups) {
+      const li = make("li");
+      li.append(link(lead), " ", make("span", "src", [lead.source, fmtDate(lead.date)].filter(Boolean).join(" · ")));
+      if (more.length) {
+        const d = make("details");
+        d.append(make("summary", "", "+" + more.length + " more on this"), moreList(more));
+        li.append(d);
+      }
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  async function board(el) {
+    el.textContent = "Loading headlines…";
+    try {
+      const groups = group(await load(""));
+      el.textContent = "";
+      if (!groups.length) { el.textContent = "No headlines right now. Check back soon."; return; }
+      // Top story: whatever the most outlets are covering.
+      const top = groups.reduce((a, b) => (b.more.length > a.more.length ? b : a));
+      if (top.more.length >= 2) {
+        const box = make("section", "top-story");
+        const h = make("h2");
+        h.append(link(top.lead));
+        box.append(make("span", "kicker", "Top story"), h,
+          make("span", "meta", [top.lead.source, fmtDate(top.lead.date)].filter(Boolean).join(" · ")), moreOn(top.more));
+        el.append(box);
+      }
+      const grid = make("div", "board-grid");
+      for (const [cat, title] of SECTIONS) {
+        const mine = groups.filter(g => g.lead.cat === cat && !(g === top && top.more.length >= 2));
+        if (!mine.length) continue;
+        const sec = make("section", "board-block");
+        sec.append(make("h3", "", title), smallLinks(mine.slice(0, BLOCK)));
+        if (mine.length > BLOCK) {
+          const d = make("details", "rest");
+          d.append(make("summary", "", "Show " + (mine.length - BLOCK) + " more headlines"), smallLinks(mine.slice(BLOCK)));
+          sec.append(d);
+        }
+        grid.append(sec);
+      }
+      el.append(grid);
+    } catch {
+      el.textContent = "Headlines are unavailable right now. Please try again later.";
+    }
+  }
+
   document.querySelectorAll("[data-ticker]").forEach(ticker);
-  document.querySelectorAll("[data-headlines]").forEach(headlines);
+  document.querySelectorAll("[data-board]").forEach(board);
+  document.querySelectorAll("[data-headlines]:not([hidden])").forEach(headlines);
 
   // Filter tabs on the news page.
   document.querySelectorAll("[data-news-tab]").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("[data-news-tab]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
       const list = document.getElementById("news-list");
-      list.dataset.cat = btn.dataset.newsTab;
+      const all = document.getElementById("news-board");
+      const cat = btn.dataset.newsTab;
+      if (all) all.hidden = !!cat;
+      list.hidden = !!all && !cat;
+      if (all && !cat) return;
+      list.dataset.cat = cat;
       headlines(list);
     });
   });

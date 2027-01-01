@@ -113,13 +113,28 @@ p.voices-link.read-link{font:14px/1.5 Inter,sans-serif!important;margin:14px 0 1
 .news-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px}
 .news-tabs button{font:13px Inter,sans-serif;padding:7px 14px;border-radius:999px;border:1px solid var(--ink-soft);background:transparent;color:var(--ink);cursor:pointer}
 .news-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--parchment)}
-.headlines .more-on{margin:8px 0 2px;padding-left:14px;border-left:2px solid var(--line)}
-.headlines .more-label,.headlines .more-on summary{font:600 12px Inter,sans-serif;color:var(--seal)}
-.headlines .more-on summary{cursor:pointer;padding:6px 0}
-.headlines .more-on ul{list-style:none;margin:2px 0;padding:0}
-.headlines .more-on li{padding:5px 0;border:0;line-height:1.35}
-.headlines .more-on li a{font-size:16px}
-.headlines .more-on .src{font:12px Inter,sans-serif;color:var(--ink-soft);margin-left:4px}
+.more-on{margin:8px 0 2px;padding-left:14px;border-left:2px solid var(--line)}
+.more-label,.more-on summary{font:600 12px Inter,sans-serif;color:var(--seal)}
+.more-on summary{cursor:pointer;padding:6px 0}
+.more-on ul{list-style:none;margin:2px 0;padding:0}
+.more-on li{padding:5px 0;border:0;line-height:1.35}
+.more-on li a{font-size:16px}
+.more-on .src{font:12px Inter,sans-serif;color:var(--ink-soft);margin-left:4px}
+.more-on li a,.news-board li a{color:var(--ink);text-decoration:none}
+.more-on li a:hover,.news-board a:hover{color:var(--seal);text-decoration:underline}
+.news-board{margin:14px 0}
+.news-board .meta,.news-board .src{font:12px Inter,sans-serif;color:var(--ink-soft)}
+.top-story{border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.3);padding:14px 18px;margin-bottom:22px}
+.top-story .kicker{font:600 12px Inter,sans-serif;color:var(--seal)}
+.top-story h2{text-align:left;font-size:26px;line-height:1.2;margin:2px 0 4px}
+.top-story h2 a{color:var(--ink);text-decoration:none}
+.board-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;align-items:start}
+.board-block h3{font-family:"IM Fell English SC",serif;font-weight:400;font-size:20px;color:var(--seal);border-bottom:2px solid var(--line);padding-bottom:4px;margin:0 0 4px}
+.board-block ul{list-style:none;margin:0;padding:0}
+.board-block li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:16px;line-height:1.3}
+.board-block summary{font:600 12px Inter,sans-serif;color:var(--seal);cursor:pointer;padding:6px 0}
+.board-block li li{font-size:15px;padding:5px 0 5px 12px;border:0}
+@media(max-width:620px){.board-grid{grid-template-columns:1fr}}
 .news-note{font:12px/1.5 Inter,sans-serif;color:var(--ink-soft)}
 .support{text-align:center}.support p{font-size:18px}.support .fine{font:12px Inter,sans-serif;color:var(--ink-soft)}
 .fork-btn.alt{background:transparent;color:var(--seal);border:2px solid var(--seal);box-shadow:none}
