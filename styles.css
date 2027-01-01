@@ -134,7 +134,7 @@ p.voices-link.read-link{font:14px/1.5 Inter,sans-serif!important;margin:14px 0 1
 @keyframes push-in{from{transform:scale(1)}to{transform:scale(1.18)}}
 @keyframes drift{from{transform:scale(1.16) translateX(-4%)}to{transform:scale(1.16) translateX(4%)}}
 @keyframes pull-out{from{transform:scale(1.2)}to{transform:scale(1.02)}}
-.hero-stage:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,10,5,.92),rgba(15,10,5,.6) 38%,rgba(15,10,5,0) 75%)}
+.hero-stage:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,10,5,.92),rgba(15,10,5,.74) 45%,rgba(15,10,5,0) 85%)}
 .hero-stage{z-index:0}.hero-words{position:relative;z-index:2;padding:20px 22px;color:#fff8ea}
 .hero .kicker{display:inline-block;font:600 12px Inter,sans-serif;background:var(--seal);color:#fff8ea;padding:4px 9px;border-radius:3px}
 .hero h2{text-align:left;font-family:"IM Fell English",Georgia,serif;font-size:clamp(25px,5vw,36px);line-height:1.12;margin:9px 0 6px;text-wrap:balance}
