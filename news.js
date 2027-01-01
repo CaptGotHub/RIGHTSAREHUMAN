@@ -196,8 +196,10 @@
     "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
   };
 
-  function pickShots(title) {
-    const keys = SUBJECTS.filter(([re]) => re.test(title)).flatMap(([, k]) => k);
+  // Reads every headline on the story: a subject counts if most outlets mention it.
+  function pickShots(top) {
+    const titles = [top.lead, ...top.more].map(i => i.title);
+    const keys = SUBJECTS.filter(([re]) => titles.filter(t => re.test(t)).length * 2 > titles.length).flatMap(([, k]) => k);
     return [...new Set([...keys, "library", "congress", "hands"])].slice(0, SHOTS);
   }
 
@@ -233,7 +235,7 @@
     btn.addEventListener("click", () => play(box.classList.contains("paused")));
 
     // A photo joins the sequence only once it has loaded, so a missing one is never seen.
-    const wanted = pickShots(top.lead.title).map(k => PHOTOS[k]);
+    const wanted = pickShots(top).map(k => PHOTOS[k]);
     wanted.forEach((photo, order) => {
       const img = make("img", "shot shot-" + order);
       img.alt = "";
