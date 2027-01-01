@@ -1,6 +1,7 @@
 // News ticker service for rightsforhumansnotrobots.org.
 // GET /api/news            -> latest headlines from the feeds below (JSON)
-// GET /api/news?cat=law    -> one category only (news | law)
+// GET /api/news?cat=law    -> one category only (law | rights | news | tech)
+// GET /api/news.csv        -> copyright, AI and cyber headlines as a table (read by Datawrapper for Substack)
 // GET /api/news?debug=1    -> per-feed status, uncached
 // Headlines and links only: we never copy article text.
 
@@ -14,6 +15,15 @@ const FEEDS = [
   { source: 'Voice cloning', cat: 'law', url: bing('AI voice clone musicians') },
   { source: 'Plagiarism Today', cat: 'law', url: 'https://www.plagiarismtoday.com/feed/' },
   { source: 'IPWatchdog', cat: 'law', url: 'https://ipwatchdog.com/feed/', only: /copyright|music|artist|songwrit|artificial|\bAI\b/i },
+  { source: 'The Human Frequency', cat: 'law', max: 5, url: 'https://captainspacetime.substack.com/feed' },
+  { source: 'AI & music', cat: 'news', max: 8, url: bing('AI music industry') },
+  { source: 'AI & human rights', cat: 'rights', url: bing('AI "human rights"') },
+  { source: 'NBC News Tech', cat: 'rights', max: 6, url: 'https://feeds.nbcnews.com/nbcnews/public/tech', only: /artificial intelligence|\bA\.?I\b|OpenAI|Anthropic/i },
+  // Cyber events. cat 'tech' has no button, so these show under All only; max keeps one big story from crowding out the rest.
+  { source: 'Cyber emergencies', cat: 'tech', max: 6, url: bing('state of emergency cyberattack') },
+  { source: 'AI cyberattacks', cat: 'tech', max: 4, url: bing('AI cyberattacks governor emergency') },
+  { source: 'AI hacking', cat: 'tech', max: 5, url: bing('AI hackers cyberattack'), skip: /\bstocks?\b|\bshares\b/i },
+  { source: 'AI & cybersecurity', cat: 'tech', max: 6, url: bing('AI cybersecurity'), skip: /\bstocks?\b|\bshares\b/i },
 ];
 
 function bing(q) {
@@ -22,14 +32,15 @@ function bing(q) {
 
 const CACHE_SECONDS = 900;
 const PER_FEED = 12;
-const MAX_ITEMS = 80;
+const MAX_ITEMS = 130;
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+    if (url.pathname === '/api/news.csv') return newsCsv(url, ctx);
     if (url.pathname.replace(/\/+$/, '') !== '/api/news') return json({ error: 'Not found' }, 404);
-    const cat = ['news', 'law'].includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : '';
+    const cat = ['law', 'rights', 'news', 'tech'].includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : '';
     const debug = url.searchParams.get('debug') === '1';
 
     const cacheKey = new Request(url.origin + '/api/news?cat=' + cat, { method: 'GET' });
@@ -56,6 +67,32 @@ export default {
   },
 };
 
+const CSV_ROWS = 25;
+const CSV_TOPIC = /copyright|\bA\.?I\b|artificial intelligence|cyber|infring|royalt|unlicensed/i;
+
+async function newsCsv(url, ctx) {
+  const cache = caches.default;
+  const key = new Request(url.origin + '/api/news.csv', { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const results = await Promise.all(FEEDS.map(loadFeed));
+  const seen = new Set();
+  const items = results.flatMap(r => r.items)
+    .filter(i => i.ts && (i.cat !== 'news' || CSV_TOPIC.test(i.title)))
+    .filter(i => { const k = i.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, CSV_ROWS);
+  // Never hand out an empty table: an error lets the reader keep its last good copy.
+  if (!items.length) return json({ error: 'No headlines available' }, 503, { 'cache-control': 'no-store' });
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const day = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+  const mdLink = i => '[' + i.title.replace(/[\[\]]/g, '') + '](' + i.link.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, '%20') + ')';
+  const body = ['Date,Headline,Source', ...items.map(i => [day(i.ts), mdLink(i), i.source].map(q).join(','))].join('\n') + '\n';
+  const res = new Response(body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=300, s-maxage=${CACHE_SECONDS}` } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 async function loadFeed(feed) {
   try {
     const r = await fetch(feed.url, {
@@ -65,7 +102,7 @@ async function loadFeed(feed) {
     });
     if (!r.ok) return { source: feed.source, ok: false, items: [], error: 'HTTP ' + r.status };
     const xml = await r.text();
-    const items = parseFeed(xml).filter(i => !feed.only || feed.only.test(i.title)).slice(0, PER_FEED).map(i => ({ ...i, source: i.source || feed.source, cat: feed.cat }));
+    const items = parseFeed(xml).filter(i => (!feed.only || feed.only.test(i.title)) && !(feed.skip && feed.skip.test(i.title))).slice(0, feed.max || PER_FEED).map(i => ({ ...i, source: i.source || feed.source, cat: feed.cat }));
     return { source: feed.source, ok: true, items };
   } catch (e) {
     return { source: feed.source, ok: false, items: [], error: String(e && e.message || e).slice(0, 80) };
