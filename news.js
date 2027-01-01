@@ -51,7 +51,66 @@
     } catch {}
   }
 
-  // Headline list: <ol class="headlines" data-headlines data-cat="" data-limit="40"></ol>
+  // Group headlines about the same story, so one big event is a single entry
+  // with the other outlets listed under it. Matches on shared title words.
+  const STOP = new Set(("a an the of to in on for and or as at by with after over from is are was be it its his her their our your this that " +
+    "what how why who will says say said new news just more up out into about amid using use ai artificial intelligence").split(" "));
+  function words(title) {
+    return new Set(title.toLowerCase()
+      .replace(/[’']s\b/g, "")
+      .replace(/cyber[\s-]*(attack|threat|security)/g, "cyber $1")
+      .replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+      .filter(w => w.length > 2 && !STOP.has(w) && !/^20\d\d$/.test(w))
+      .map(w => w.replace(/ies$/, "y").replace(/(ing|ed|es|s)$/, "").replace(/e$/, "")));
+  }
+  function sameStory(a, b) {
+    let n = 0;
+    for (const w of a) if (b.has(w)) n++;
+    return n >= 3 && n / Math.min(a.size, b.size) >= 0.5;
+  }
+  function group(items) {
+    const groups = [];
+    for (const it of items) {
+      const w = words(it.title);
+      const hit = groups.find(g => sameStory(g.w, w));
+      if (hit) hit.more.push(it); else groups.push({ lead: it, w, more: [] });
+    }
+    return groups;
+  }
+
+  function moreList(items) {
+    const ul = document.createElement("ul");
+    for (const it of items) {
+      const li = document.createElement("li");
+      const src = document.createElement("span");
+      src.className = "src";
+      src.textContent = it.source;
+      li.append(link(it), " ", src);
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  // "More on this story": the first few links, the rest behind a toggle.
+  function moreOn(items) {
+    const SHOW = 4;
+    const box = document.createElement("div");
+    box.className = "more-on";
+    const label = document.createElement("span");
+    label.className = "more-label";
+    label.textContent = "More on this story";
+    box.append(label, moreList(items.slice(0, SHOW)));
+    if (items.length > SHOW) {
+      const d = document.createElement("details");
+      const s = document.createElement("summary");
+      s.textContent = "Show " + (items.length - SHOW) + " more";
+      d.append(s, moreList(items.slice(SHOW)));
+      box.append(d);
+    }
+    return box;
+  }
+
+  // Add data-group to gather same-story headlines. Headline list: <ol class="headlines" data-headlines data-cat="" data-limit="40"></ol>
   async function headlines(el) {
     const limit = +el.dataset.limit || 40;
     el.textContent = "Loading headlines…";
@@ -59,12 +118,14 @@
       const items = (await load(el.dataset.cat || "")).slice(0, limit);
       el.textContent = "";
       if (!items.length) { el.textContent = "No headlines right now. Check back soon."; return; }
-      for (const it of items) {
+      const groups = "group" in el.dataset ? group(items) : items.map(lead => ({ lead, more: [] }));
+      for (const { lead: it, more } of groups) {
         const li = document.createElement("li");
         const meta = document.createElement("span");
         meta.className = "meta";
         meta.textContent = [it.source, fmtDate(it.date)].filter(Boolean).join(" · ");
         li.append(link(it), meta);
+        if (more.length) li.append(moreOn(more));
         el.append(li);
       }
     } catch {
