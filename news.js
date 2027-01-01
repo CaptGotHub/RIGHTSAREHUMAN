@@ -4,7 +4,9 @@
  * to the original publisher. Text is set with textContent, never innerHTML.
  */
 (function () {
-  const ENDPOINT = "/api/news";
+  // Always the newswire this script came from, so CopyTightSound can show the same top story.
+  const HOME = document.currentScript ? new URL(document.currentScript.src).origin : "";
+  const ENDPOINT = HOME + "/api/news";
 
   function fmtDate(iso) {
     if (!iso) return "";
@@ -253,12 +255,29 @@
 
     const words = make("div", "hero-words"), h = make("h2");
     h.append(link(top.lead));
-    words.append(make("span", "kicker", "Top story"), h, make("span", "meta", [top.lead.source, fmtDate(top.lead.date)].filter(Boolean).join(" · ")));
+    words.append(make("span", "kicker", top.more.length >= 2 ? "Top story" : "Latest"), h, make("span", "meta", [top.lead.source, fmtDate(top.lead.date)].filter(Boolean).join(" · ")));
     box.append(stage, words, btn);
     play(!still);
     const wrap = make("div");
     wrap.append(box, credit);
     return wrap;
+  }
+
+  // Top story: whatever the most outlets are covering, or the newest if nothing stands out.
+  const topOf = groups => groups.reduce((a, b) => (b.more.length > a.more.length ? b : a));
+
+  // Just the moving top story, for other pages: <div data-top-story>fallback</div>
+  async function topStory(el) {
+    try {
+      const groups = group(await load(""));
+      if (!groups.length) return;                // keep the fallback already on the page
+      const top = topOf(groups), all = make("a", "all-news", "See all the headlines");
+      all.href = HOME + "/news";
+      el.textContent = "";
+      el.append(hero(top));
+      if (top.more.length) el.append(moreOn(top.more.slice(0, 4)));
+      el.append(all);
+    } catch {}
   }
 
   async function board(el) {
@@ -267,16 +286,14 @@
       const groups = group(await load(""));
       el.textContent = "";
       if (!groups.length) { el.textContent = "No headlines right now. Check back soon."; return; }
-      // Top story: whatever the most outlets are covering.
-      const top = groups.reduce((a, b) => (b.more.length > a.more.length ? b : a));
-      if (top.more.length >= 2) {
-        const box = make("section", "top-story");
-        box.append(hero(top), moreOn(top.more));
-        el.append(box);
-      }
+      const top = topOf(groups);
+      const box = make("section", "top-story");
+      box.append(hero(top));
+      if (top.more.length) box.append(moreOn(top.more));
+      el.append(box);
       const grid = make("div", "board-grid");
       for (const [cat, title] of SECTIONS) {
-        const mine = groups.filter(g => g.lead.cat === cat && !(g === top && top.more.length >= 2));
+        const mine = groups.filter(g => g.lead.cat === cat && g !== top);
         if (!mine.length) continue;
         const sec = make("section", "board-block");
         sec.append(make("h3", "", title), smallLinks(mine.slice(0, BLOCK)));
@@ -295,6 +312,7 @@
 
   document.querySelectorAll("[data-ticker]").forEach(ticker);
   document.querySelectorAll("[data-board]").forEach(board);
+  document.querySelectorAll("[data-top-story]").forEach(topStory);
   document.querySelectorAll("[data-headlines]:not([hidden])").forEach(headlines);
 
   // Filter tabs on the news page.
