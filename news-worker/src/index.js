@@ -5,10 +5,13 @@
 // GET /api/news?debug=1    -> per-feed status, uncached
 // Headlines and links only: we never copy article text.
 
+// General music feeds: keep AI, copyright and who-gets-paid stories; drop celebrity and chart news.
+const MUSIC_TOPIC = /copyright|\bA\.?I\b|artificial intelligence|deepfake|voice clon|infring|plagiar|royalt|licens|\bsampl(e|es|ing)\b|interpolation|songwriter|publishing|Spotify|Suno|Udio|payouts?\b|get(s|ting)? paid|pay artists|streaming (fraud|service|platform|rate)|Mechanical Licensing|\bMLC\b|musicians' union/i;
+
 const FEEDS = [
-  { source: 'Billboard Business', cat: 'news', url: 'https://www.billboard.com/c/business/feed/' },
-  { source: 'Music Business Worldwide', cat: 'news', url: 'https://www.musicbusinessworldwide.com/feed/' },
-  { source: 'Digital Music News', cat: 'news', url: 'https://www.digitalmusicnews.com/feed/' },
+  { source: 'Billboard Business', cat: 'news', url: 'https://www.billboard.com/c/business/feed/', only: MUSIC_TOPIC },
+  { source: 'Music Business Worldwide', cat: 'news', url: 'https://www.musicbusinessworldwide.com/feed/', only: MUSIC_TOPIC },
+  { source: 'Digital Music News', cat: 'news', url: 'https://www.digitalmusicnews.com/feed/', only: MUSIC_TOPIC },
   { source: 'U.S. Copyright Office', cat: 'law', url: bing('"Copyright Office"') },
   { source: 'The MLC', cat: 'law', url: bing('"Mechanical Licensing Collective"') },
   { source: 'Copyright & AI', cat: 'law', url: bing('copyright AI music') },
