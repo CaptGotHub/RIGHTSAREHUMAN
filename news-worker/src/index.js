@@ -46,7 +46,7 @@ export default {
     const cat = ['law', 'rights', 'news', 'tech'].includes(url.searchParams.get('cat')) ? url.searchParams.get('cat') : '';
     const debug = url.searchParams.get('debug') === '1';
 
-    const cacheKey = new Request(url.origin + '/api/news?cat=' + cat, { method: 'GET' });
+    const cacheKey = new Request(url.origin + '/api/news?v=2&cat=' + cat, { method: 'GET' });
     const cache = caches.default;
     if (!debug) {
       const hit = await cache.match(cacheKey);
@@ -147,5 +147,5 @@ function decode(s) {
     .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 }
 function json(obj, status = 200, extra = {}) {
-  return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', ...extra } });
+  return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', ...extra } });
 }
