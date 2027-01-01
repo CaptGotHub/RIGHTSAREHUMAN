@@ -164,6 +164,103 @@
     return ul;
   }
 
+  // Moving top story: openly licensed photographs by named people, matched to the
+  // subject of the story. Never the news outlet's own photo.
+  // [path on Wikimedia, file name, photographer, license, what it shows]
+  const PHOTOS = {
+    virginia: ["9/9c", "Virginia_State_Capitol_Building_2.jpg", "Skip Plitt - C'ville Photography", "CC BY-SA 3.0", "Virginia State Capitol, Richmond"],
+    servers: ["5/5d", "BalticServers_data_center.jpg", "BalticServers.com", "CC BY-SA 3.0", "Racks of servers glowing blue in a data center"],
+    hall: ["b/b5", "Pleiades_supercomputer_racks_3.jpg", "Oleg Alexandrov", "CC BY-SA 4.0", "Rows of supercomputer racks"],
+    library: ["a/a8", "LOC_Main_Reading_Room_Highsmith.jpg", "Carol M. Highsmith", "Public domain", "Main Reading Room, Library of Congress"],
+    congress: ["6/64", "Capitol_at_Dusk_2.jpg", "Martin Falbisoner", "CC BY-SA 3.0", "United States Capitol at dusk"],
+    court: ["d/da", "Panorama_of_United_States_Supreme_Court_Building_at_Dusk.jpg", "Joe Ravi", "CC BY-SA 3.0", "United States Supreme Court at dusk"],
+    un: ["e/e8", "United_Nations_General_Assembly_Hall_(3).jpg", "Basil D Soufi", "CC BY-SA 3.0", "United Nations General Assembly Hall"],
+    hands: ["b/b7", "HUMAN-AI.jpg", "JSkourr", "CC BY-SA 4.0", "A human hand reaching toward a robotic hand"],
+    concert: ["8/85", "Beach-Please-2022-crowd-stage-lights-night-performance.jpg", "PinkBeachPlanet", "CC BY-SA 4.0", "Concert crowd under stage lights"],
+    studio: ["2/2a", "Neve_81_Series_Mixing_Console.jpg", "Cashlee69", "CC BY-SA 4.0", "Mixing console in a recording studio"],
+  };
+  // First match wins the opening shot; later matches fill the remaining ones.
+  const SUBJECTS = [
+    [/(^|[^t] )virginia/i, ["virginia"]],
+    [/cyber|hack|breach|ransomware/i, ["servers", "hall"]],
+    [/supreme court|\bcourt|judge|lawsuit|\bsue[sd]?\b|ruling/i, ["court"]],
+    [/congress|senat|house (bill|panel|hearing)|lawmaker|president|trump|federal/i, ["congress"]],
+    [/copyright|author|librar/i, ["library"]],
+    [/human rights|united nations|\bUN\b/i, ["un"]],
+    [/music|song|artist|album|singer|spotify|suno|concert|band\b/i, ["concert", "studio"]],
+    [/\bA\.?I\b|artificial intelligence|robot|chatbot/i, ["hands"]],
+  ];
+  const SHOTS = 3, SHOT_MS = 7000;
+  const LICENSES = {
+    "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  };
+
+  // Reads every headline on the story: a subject counts if most outlets mention it.
+  function pickShots(top) {
+    const titles = [top.lead, ...top.more].map(i => i.title);
+    const keys = SUBJECTS.filter(([re]) => titles.filter(t => re.test(t)).length * 2 > titles.length).flatMap(([, k]) => k);
+    return [...new Set([...keys, "library", "congress", "hands"])].slice(0, SHOTS);
+  }
+
+  function outLink(href, text) {
+    const a = make("a", "", text);
+    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    return a;
+  }
+
+  function hero(top) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const box = make("div", "hero"), stage = make("div", "hero-stage"), credit = make("p", "hero-credit");
+    const shots = [];
+    let at = -1, timer = 0;
+
+    function show(i) {
+      at = i;
+      shots.forEach((s, n) => s.img.classList.toggle("on", n === i));
+      const [, file, who, license, what] = shots[i].photo;
+      credit.textContent = "";
+      credit.append("File photo: " + what + ". ", outLink("https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(file), who), " · ",
+        LICENSES[license] ? outLink(LICENSES[license], license) : license, " · cropped");
+    }
+    function play(on) {
+      clearInterval(timer);
+      box.classList.toggle("paused", !on);
+      btn.textContent = on ? "Pause" : "Play";
+      btn.setAttribute("aria-label", on ? "Pause the moving photos" : "Play the moving photos");
+      if (on) timer = setInterval(() => shots.length > 1 && show((at + 1) % shots.length), SHOT_MS);
+    }
+    const btn = make("button", "hero-btn");
+    btn.type = "button";
+    btn.addEventListener("click", () => play(box.classList.contains("paused")));
+
+    // A photo joins the sequence only once it has loaded, so a missing one is never seen.
+    const wanted = pickShots(top).map(k => PHOTOS[k]);
+    wanted.forEach((photo, order) => {
+      const img = make("img", "shot shot-" + order);
+      img.alt = "";
+      img.decoding = "async";
+      img.addEventListener("load", () => {
+        shots.push({ img, photo, order });
+        shots.sort((a, b) => a.order - b.order);
+        stage.append(img);
+        if (at < 0 || (order === 0 && at > 0)) requestAnimationFrame(() => show(shots.findIndex(s => s.img === img)));
+        else at = shots.findIndex(s => s.img.classList.contains("on"));
+      });
+      const name = encodeURIComponent(photo[1]);
+      img.src = "https://thumb.wikimedia.org/wikipedia/commons/thumb/" + photo[0] + "/" + name + "/1280px-" + name;
+    });
+
+    const words = make("div", "hero-words"), h = make("h2");
+    h.append(link(top.lead));
+    words.append(make("span", "kicker", "Top story"), h, make("span", "meta", [top.lead.source, fmtDate(top.lead.date)].filter(Boolean).join(" · ")));
+    box.append(stage, words, btn);
+    play(!still);
+    const wrap = make("div");
+    wrap.append(box, credit);
+    return wrap;
+  }
+
   async function board(el) {
     el.textContent = "Loading headlines…";
     try {
@@ -174,10 +271,7 @@
       const top = groups.reduce((a, b) => (b.more.length > a.more.length ? b : a));
       if (top.more.length >= 2) {
         const box = make("section", "top-story");
-        const h = make("h2");
-        h.append(link(top.lead));
-        box.append(make("span", "kicker", "Top story"), h,
-          make("span", "meta", [top.lead.source, fmtDate(top.lead.date)].filter(Boolean).join(" · ")), moreOn(top.more));
+        box.append(hero(top), moreOn(top.more));
         el.append(box);
       }
       const grid = make("div", "board-grid");

@@ -124,10 +124,26 @@ p.voices-link.read-link{font:14px/1.5 Inter,sans-serif!important;margin:14px 0 1
 .more-on li a:hover,.news-board a:hover{color:var(--seal);text-decoration:underline}
 .news-board{margin:14px 0}
 .news-board .meta,.news-board .src{font:12px Inter,sans-serif;color:var(--ink-soft)}
-.top-story{border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.3);padding:14px 18px;margin-bottom:22px}
-.top-story .kicker{font:600 12px Inter,sans-serif;color:var(--seal)}
-.top-story h2{text-align:left;font-size:26px;line-height:1.2;margin:2px 0 4px}
-.top-story h2 a{color:var(--ink);text-decoration:none}
+.top-story{border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.3);padding:12px;margin-bottom:22px}
+.hero{position:relative;overflow:hidden;aspect-ratio:16/10;background:#17120c;border-radius:5px;display:flex;align-items:flex-end}
+.hero-stage,.hero .shot{position:absolute;inset:0;width:100%;height:100%}
+.hero .shot{object-fit:cover;opacity:0;transition:opacity 1.6s ease;animation:push-in 21s ease-in-out infinite alternate}
+.hero .shot.on{opacity:1}
+.hero .shot-1{animation-name:drift}.hero .shot-2{animation-name:pull-out}
+.hero.paused .shot{animation-play-state:paused}
+@keyframes push-in{from{transform:scale(1)}to{transform:scale(1.18)}}
+@keyframes drift{from{transform:scale(1.16) translateX(-4%)}to{transform:scale(1.16) translateX(4%)}}
+@keyframes pull-out{from{transform:scale(1.2)}to{transform:scale(1.02)}}
+.hero-stage:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,10,5,.92),rgba(15,10,5,.74) 45%,rgba(15,10,5,0) 85%)}
+.hero-stage{z-index:0}.hero-words{position:relative;z-index:2;padding:20px 22px;color:#fff8ea}
+.hero .kicker{display:inline-block;font:600 12px Inter,sans-serif;background:var(--seal);color:#fff8ea;padding:4px 9px;border-radius:3px}
+.hero h2{text-align:left;font-family:"IM Fell English",Georgia,serif;font-size:clamp(25px,5vw,36px);line-height:1.12;margin:9px 0 6px;text-wrap:balance}
+.hero h2 a,.news-board .hero h2 a:hover{color:#fff8ea;text-decoration:none}.news-board .hero h2 a:hover{text-decoration:underline}
+.news-board .hero .meta{color:#eadfc6}
+.hero-btn{position:absolute;top:10px;right:10px;z-index:2;font:600 12px Inter,sans-serif;color:#fff8ea;background:rgba(15,10,5,.65);border:1px solid rgba(255,248,234,.5);border-radius:999px;padding:7px 13px;cursor:pointer}
+.hero-credit{font:11px/1.45 Inter,sans-serif;color:var(--ink-soft);margin:6px 0 12px}.hero-credit a{color:var(--ink-soft)}
+@media(max-width:620px){.hero{aspect-ratio:4/5}.hero-words{padding:16px}}
+@media(prefers-reduced-motion:reduce){.hero .shot{animation:none;transition:none}}
 .board-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;align-items:start}
 .board-block h3{font-family:"IM Fell English SC",serif;font-weight:400;font-size:20px;color:var(--seal);border-bottom:2px solid var(--line);padding-bottom:4px;margin:0 0 4px}
 .board-block ul{list-style:none;margin:0;padding:0}
